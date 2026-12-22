@@ -1,0 +1,117 @@
+<div class="wizard-shell" id="wizardStepsBody">
+    <div class="wizard-progress">
+        <span class="wizard-step-label" id="wizardStepLabel">STEP 01 / 04</span>
+        <div class="wizard-dots" aria-hidden="true">
+            <span class="is-active"></span><span></span><span></span><span></span>
+        </div>
+    </div>
+
+    <div id="articleRefBanner" class="section-tag" style="display:none;margin-bottom:14px;">
+        <i class="ri-article-line" aria-hidden="true"></i><span></span>
+    </div>
+    <input type="hidden" id="contactArticleRef" value="">
+
+    <!-- Step 1: Yes / No -->
+    <div class="wizard-step is-active" data-step="1">
+        <h3 class="wizard-question">Wanna put a message to me?</h3>
+        <p class="wizard-hint">Pick one to begin.</p>
+        <div class="choice-pair">
+            <button type="button" class="choice-btn" id="wizardYesBtn">
+                <i class="ri-send-plane-2-line" aria-hidden="true"></i>
+                <strong>Yes</strong>
+                <span>Send a short message</span>
+            </button>
+            <button type="button" class="choice-btn" id="wizardNoBtn">
+                <i class="ri-eye-line" aria-hidden="true"></i>
+                <strong>No</strong>
+                <span>Just browsing</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Step 2: Topic -->
+    <div class="wizard-step" data-step="2">
+        <h3 class="wizard-question">What is this about?</h3>
+        <p class="wizard-hint">Tap one option.</p>
+        <div class="topic-pills">
+            <button type="button" class="choice-btn topic-choice is-selected" data-topic="Medicine / MBBS">
+                <i class="ri-stethoscope-line" aria-hidden="true"></i>
+                <strong>Medicine / MBBS</strong>
+                <span>Medical studies &amp; health</span>
+            </button>
+            <button type="button" class="choice-btn topic-choice" data-topic="OncoCare Research">
+                <i class="ri-microscope-line" aria-hidden="true"></i>
+                <strong>OncoCare Research</strong>
+                <span>Cancer articles &amp; treatments</span>
+            </button>
+            <button type="button" class="choice-btn topic-choice" data-topic="Collaboration">
+                <i class="ri-team-line" aria-hidden="true"></i>
+                <strong>Collaboration</strong>
+                <span>Health or tech project</span>
+            </button>
+            <button type="button" class="choice-btn topic-choice" data-topic="Quick Hello">
+                <i class="ri-chat-smile-2-line" aria-hidden="true"></i>
+                <strong>Quick Hello</strong>
+                <span>General message</span>
+            </button>
+        </div>
+        <div class="wizard-nav">
+            <button type="button" class="btn btn-outline btn-sm" data-go-step="1">&larr; Back</button>
+        </div>
+    </div>
+
+    <!-- Step 3: Name & Email -->
+    <div class="wizard-step" data-step="3">
+        <h3 class="wizard-question">Who am I replying to?</h3>
+        <p class="wizard-hint">Just your name and email.</p>
+        <div class="form-group">
+            <label for="contactName">Your Name</label>
+            <input type="text" id="contactName" placeholder="Hari Poudel" autocomplete="name">
+        </div>
+        <div class="form-group">
+            <label for="contactEmail">Your Email</label>
+            <input type="email" id="contactEmail" placeholder="hari@example.com" autocomplete="email">
+        </div>
+        <div class="wizard-nav">
+            <button type="button" class="btn btn-outline btn-sm" data-go-step="2">&larr; Back</button>
+            <button type="button" class="btn btn-primary btn-sm" id="step3NextBtn">Next &rarr;</button>
+        </div>
+    </div>
+
+    <!-- Step 4: Message -->
+    <div class="wizard-step" data-step="4">
+        <h3 class="wizard-question">Write your message.</h3>
+        <p class="wizard-hint">Sent directly to my dashboard.</p>
+        <div class="form-group">
+            <label for="contactMessage">Message</label>
+            <textarea id="contactMessage" rows="3" placeholder="Write your message..."></textarea>
+        </div>
+        <div class="wizard-nav">
+            <button type="button" class="btn btn-outline btn-sm" data-go-step="3">&larr; Back</button>
+            <button type="button" class="btn btn-primary btn-sm" id="wizardSubmitBtn">
+                <i class="ri-send-plane-2-line" aria-hidden="true"></i> Send Message
+            </button>
+        </div>
+    </div>
+
+    <div class="wizard-error" id="wizardError" role="alert"></div>
+</div>
+
+<!-- No Response -->
+<div id="wizardNoBox" class="wizard-shell wizard-result-box" style="display:none;">
+    <div class="wizard-result-icon"><i class="ri-heart-pulse-line" aria-hidden="true"></i></div>
+    <h3 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:8px;">All good. Wishing you great health!</h3>
+    <p style="color:var(--text-secondary);margin-bottom:20px;">Feel free to explore OncoCare or download my CV anytime.</p>
+    <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <a href="{{ url_for('oncocare') }}" class="btn btn-primary btn-sm">Visit OncoCare</a>
+        <button type="button" class="btn btn-outline btn-sm" id="wizardReopenBtn">Send a message</button>
+    </div>
+</div>
+
+<!-- Success Receipt -->
+<div id="wizardSuccessBox" class="wizard-shell wizard-result-box" style="display:none;">
+    <div class="wizard-result-icon"><i class="ri-checkbox-circle-fill" aria-hidden="true"></i></div>
+    <h3 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:8px;">Message sent!</h3>
+    <p id="successRefText" style="color:var(--text-secondary);margin-bottom:20px;"></p>
+    <button type="button" class="btn btn-outline btn-sm" id="wizardResetBtn">Send another</button>
+</div>

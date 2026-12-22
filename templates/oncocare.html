@@ -1,0 +1,431 @@
+{% extends "base.html" %}
+
+{% block title %}OncoCare — Cancer Research Log | Rajan Poudel (Dr. Rajan Poudel){% endblock %}
+{% block meta_description %}OncoCare oncology research portal by Rajan Poudel (Dr. Rajan Poudel), MBBS student at Chitwan Medical College in Nepal. Cancer research articles read and the most effective treatments found so far.{% endblock %}
+{% block canonical %}{{ site_url }}/oncocare{% endblock %}
+{% block hreflang_en %}{{ site_url }}/oncocare{% endblock %}
+{% block og_title %}OncoCare — Cancer Research Log | Rajan Poudel{% endblock %}
+{% block og_description %}Daily cancer research articles and most effective oncology treatments curated by Rajan Poudel (Dr. Rajan Poudel).{% endblock %}
+{% block og_url %}{{ site_url }}/oncocare{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "MedicalWebPage",
+      "@id": "{{ site_url }}/oncocare#webpage",
+      "url": "{{ site_url }}/oncocare",
+      "name": "OncoCare by Rajan Poudel (Dr. Rajan Poudel)",
+      "description": "Cancer research articles read by Rajan Poudel (Dr. Rajan Poudel) and the most effective treatments found so far.",
+      "author": { "@id": "{{ site_url }}/#person" },
+      "about": { "@type": "MedicalSpecialty", "name": "Oncology" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Rajan Poudel", "item": "{{ site_url }}/" },
+        { "@type": "ListItem", "position": 2, "name": "OncoCare", "item": "{{ site_url }}/oncocare" }
+      ]
+    }
+  ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<section class="onco-wrap section">
+    <div class="container">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+            <a href="{{ url_for('index') }}">Home</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">OncoCare</span>
+        </nav>
+
+        <div class="hero-badge" style="margin-bottom:16px;">
+            <span class="pulse-dot"></span>
+            <span>ONCOCARE PORTAL &bull; RAJAN POUDEL</span>
+        </div>
+
+        <h1 style="font-family:var(--font-display);font-size:clamp(2.2rem,5vw,3.8rem);line-height:1.05;margin-bottom:14px;">
+            Cancer Research <span style="color:var(--accent);">Log.</span>
+        </h1>
+
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:38px;">
+            <a href="#effective-treatments" class="btn btn-primary btn-sm">
+                <i class="ri-award-line"></i> Most Effective Treatments
+            </a>
+            <a href="#articles-read" class="btn btn-outline btn-sm">
+                <i class="ri-article-line"></i> Articles Read ({{ articles|length }})
+            </a>
+            <a href="#oncocare-feedback" class="btn btn-outline btn-sm">
+                <i class="ri-chat-3-line"></i> Ask or Suggest a Study
+            </a>
+        </div>
+
+        <!-- Most Effective Treatment Found So Far -->
+        <div id="effective-treatments" style="margin-bottom:54px;">
+            <div class="section-tag" style="margin-bottom:16px;">
+                <i class="ri-award-line"></i> Most Effective Treatment Found So Far
+            </div>
+
+            {% if primary_treatment %}
+            <div class="onco-spotlight">
+                <div>
+                    <span class="cat-pill" style="margin-bottom:12px;display:inline-block;">
+                        TOP FINDING &bull; {{ primary_treatment.target_cancer }}
+                    </span>
+                    <h2 style="font-family:var(--font-display);font-size:clamp(1.5rem,3vw,2.2rem);margin-bottom:10px;">
+                        {{ primary_treatment.treatment_name }}
+                    </h2>
+                    <p style="color:var(--text-secondary);margin-bottom:14px;">{{ primary_treatment.efficacy_summary }}</p>
+                    {% if primary_treatment.mechanism %}
+                    <p style="font-size:0.9rem;color:var(--accent);margin-bottom:16px;">
+                        <strong>Mechanism:</strong> {{ primary_treatment.mechanism }}
+                    </p>
+                    {% endif %}
+                    {% if primary_treatment.source_url %}
+                    <a href="{{ primary_treatment.source_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                        Read Source Paper ({{ primary_treatment.evidence_source or 'Study' }}) <i class="ri-external-link-line"></i>
+                    </a>
+                    {% endif %}
+                </div>
+
+                <div class="onco-panel-box">
+                    <small style="font-family:var(--font-mono);color:var(--accent);font-size:0.72rem;display:block;margin-bottom:8px;">CLINICAL CONTEXT</small>
+                    <h3 style="font-size:1.1rem;margin-bottom:6px;">{{ primary_treatment.target_cancer }}</h3>
+                    <p style="font-size:0.88rem;color:var(--text-secondary);margin-bottom:16px;">
+                        Source: {{ primary_treatment.evidence_source or 'Peer-reviewed oncology research' }}
+                    </p>
+                    <button type="button" class="btn btn-primary btn-sm discuss-btn" data-ref="Treatment: {{ primary_treatment.treatment_name }}">
+                        <i class="ri-chat-1-line"></i> Discuss this finding
+                    </button>
+                </div>
+            </div>
+            {% else %}
+            <div class="onco-panel-box" style="margin-bottom:24px;">
+                <h3 style="margin-bottom:6px;">Most Effective Treatment Found So Far</h3>
+                <p style="color:var(--text-secondary);">Once a primary treatment is added in the Admin Dashboard under OncoCare, it will be featured right here.</p>
+            </div>
+            {% endif %}
+
+            {% if treatments|length > 1 %}
+            <div class="treatments-grid">
+                {% for tr in treatments %}
+                    {% if not primary_treatment or tr.id != primary_treatment.id %}
+                    <article class="research-card">
+                        <div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <span class="cat-pill">{{ tr.target_cancer }}</span>
+                                <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);">{{ tr.evidence_source or 'Evidence' }}</span>
+                            </div>
+                            <h3 style="margin-top:12px;font-family:var(--font-display);font-size:1.08rem;">{{ tr.treatment_name }}</h3>
+                            <p style="margin-top:8px;color:var(--text-secondary);font-size:0.92rem;">{{ tr.efficacy_summary }}</p>
+                        </div>
+                        <div class="research-footer">
+                            {% if tr.source_url %}
+                            <a href="{{ tr.source_url }}" target="_blank" rel="noopener noreferrer">Source study &rarr;</a>
+                            {% else %}
+                            <span style="color:var(--text-muted);">OncoCare</span>
+                            {% endif %}
+                            <button type="button" class="btn btn-outline btn-sm discuss-btn" data-ref="Treatment: {{ tr.treatment_name }}">Discuss</button>
+                        </div>
+                    </article>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Articles Read -->
+        <div id="articles-read" style="margin-bottom:64px;">
+            <div class="section-tag" style="margin-bottom:16px;">
+                <i class="ri-book-open-line"></i> Articles Read
+            </div>
+
+            <div class="filter-bar">
+                <div class="filter-pills" id="cancerFilterPills">
+                    <button type="button" class="filter-pill is-active" data-filter="all">All ({{ articles|length }})</button>
+                    {% for ct in cancer_types %}
+                    <button type="button" class="filter-pill" data-filter="{{ ct|lower }}">{{ ct }}</button>
+                    {% endfor %}
+                </div>
+
+                <div class="search-input-wrap">
+                    <label for="oncoSearchInput" class="sr-only">Search oncology articles</label>
+                    <i class="ri-search-line" aria-hidden="true"></i>
+                    <input type="search" id="oncoSearchInput" placeholder="Search articles..." aria-label="Search oncology articles">
+                </div>
+            </div>
+
+            {% if articles %}
+            <div class="research-grid" id="oncoArticlesGrid">
+                {% for art in articles %}
+                <article class="research-card"
+                         data-type="{{ (art.cancer_type or '')|lower }}"
+                         data-search="{{ (art.title ~ ' ' ~ art.cancer_type ~ ' ' ~ (art.treatment_highlight or '') ~ ' ' ~ (art.source_name or ''))|lower }}">
+                    <div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span class="cat-pill">{{ art.cancer_type }}</span>
+                            <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);">{{ art.read_date }}</span>
+                        </div>
+                        <h3 style="margin-top:12px;font-family:var(--font-display);font-size:1.06rem;line-height:1.4;">{{ art.title }}</h3>
+                        {% if art.treatment_highlight %}
+                        <div style="margin-top:12px;padding:9px 12px;border-radius:10px;background:rgba(215,255,63,0.08);border:1px solid var(--glass-border);font-size:0.82rem;color:var(--accent);">
+                            <strong>Key Finding:</strong> {{ art.treatment_highlight }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="research-footer">
+                        <div>
+                            {% if art.source_url %}
+                            <a href="{{ art.source_url }}" target="_blank" rel="noopener noreferrer">
+                                {{ art.source_name or 'Read Paper' }} <i class="ri-external-link-line"></i>
+                            </a>
+                            {% else %}
+                            <span style="color:var(--text-muted);">{{ art.source_name or 'Research Log' }}</span>
+                            {% endif %}
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm discuss-btn" data-ref="{{ art.title }}">
+                            Discuss
+                        </button>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+
+            <div id="oncoEmptyFilter" class="onco-panel-box" style="display:none;text-align:center;padding:34px 20px;margin-top:16px;">
+                <p style="color:var(--text-secondary);">No articles match this filter or search.</p>
+            </div>
+
+            <div class="onco-pagination-wrap" id="oncoPaginationWrap">
+                <div class="onco-page-info" id="oncoPageInfo"></div>
+                <div class="onco-page-controls" id="oncoPageControls" aria-label="Articles Pagination"></div>
+            </div>
+            {% else %}
+            <div class="onco-panel-box" style="text-align:center;padding:44px 24px;">
+                <i class="ri-microscope-line" style="font-size:2rem;color:var(--accent);"></i>
+                <h3 style="margin:10px 0 6px;">No articles logged yet</h3>
+                <p style="color:var(--text-secondary);">
+                    {% if not db_connected %}
+                    Connect MongoDB Atlas in your environment variables, then sign in to the Admin Dashboard to log cancer research articles.
+                    {% else %}
+                    Log cancer research articles from the Admin Dashboard under OncoCare.
+                    {% endif %}
+                </p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- OncoCare Feedback / Paper Suggestion -->
+        <div id="oncocare-feedback" class="onco-spotlight" style="margin-bottom:0;">
+            <div>
+                <div class="section-tag" style="margin-bottom:14px;"><i class="ri-question-answer-line"></i> OncoCare Desk</div>
+                <h2 style="font-family:var(--font-display);font-size:1.85rem;margin-bottom:10px;">Ask about a study or suggest a paper.</h2>
+                <p style="color:var(--text-secondary);">Click Discuss on any article above or send an oncology paper link you think Dr. Rajan Poudel should read next.</p>
+            </div>
+
+            <form id="oncoQuickForm" style="position:relative;z-index:2;">
+                <div class="form-group" id="oncoRefWrap" style="display:none;">
+                    <label for="oncoArticleRef">Referenced Study / Treatment</label>
+                    <input type="text" id="oncoArticleRef" readonly style="border-color:var(--accent);color:var(--accent);">
+                </div>
+                <div class="choice-pair">
+                    <div class="form-group">
+                        <label for="oncoSenderName">Your Name</label>
+                        <input type="text" id="oncoSenderName" placeholder="Your name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="oncoSenderEmail">Your Email</label>
+                        <input type="email" id="oncoSenderEmail" placeholder="name@example.com" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="oncoSenderMsg">Message or Paper Link</label>
+                    <textarea id="oncoSenderMsg" rows="3" placeholder="Ask about a study or share a paper..." required></textarea>
+                </div>
+                <div class="wizard-nav">
+                    <span id="oncoFormFeedback" style="font-size:0.86rem;color:var(--accent);"></span>
+                    <button type="submit" class="btn btn-primary btn-sm" id="oncoSubmitBtn">
+                        <i class="ri-send-plane-2-line"></i> Send
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+    const pills = document.querySelectorAll('#cancerFilterPills .filter-pill');
+    const searchInput = document.getElementById('oncoSearchInput');
+    const cards = Array.from(document.querySelectorAll('#oncoArticlesGrid .research-card'));
+    const emptyFilter = document.getElementById('oncoEmptyFilter');
+    const paginationWrap = document.getElementById('oncoPaginationWrap');
+    const pageInfo = document.getElementById('oncoPageInfo');
+    const pageControls = document.getElementById('oncoPageControls');
+    const PER_PAGE = 6;
+
+    let activeFilter = 'all';
+    let currentPage = Math.max(1, parseInt(new URLSearchParams(window.location.search).get('page') || '1', 10) || 1);
+
+    function getMatchingCards() {
+        const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        return cards.filter(card => {
+            const type = card.dataset.type || '';
+            const text = card.dataset.search || '';
+            const matchType = activeFilter === 'all' || type === activeFilter;
+            const matchQuery = !q || text.includes(q);
+            return matchType && matchQuery;
+        });
+    }
+
+    function renderPagination(totalItems, totalPages) {
+        if (!paginationWrap || !pageInfo || !pageControls) return;
+        if (totalItems === 0) {
+            paginationWrap.style.display = 'none';
+            return;
+        }
+        paginationWrap.style.display = 'flex';
+        const start = (currentPage - 1) * PER_PAGE + 1;
+        const end = Math.min(currentPage * PER_PAGE, totalItems);
+        pageInfo.textContent = `Showing ${start} to ${end} of ${totalItems} articles`;
+
+        pageControls.innerHTML = '';
+        if (totalPages <= 1) return;
+
+        function addBtn(label, targetPage, disabled, active) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'page-btn' + (active ? ' is-active' : '');
+            btn.textContent = label;
+            btn.disabled = disabled;
+            if (!disabled && !active) {
+                btn.addEventListener('click', () => {
+                    currentPage = targetPage;
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('page', String(currentPage));
+                    window.history.replaceState({}, '', url);
+                    applyFilter(false);
+                    document.getElementById('articles-read')?.scrollIntoView({ behavior: 'smooth' });
+                });
+            }
+            pageControls.appendChild(btn);
+        }
+
+        addBtn('Prev', currentPage - 1, currentPage <= 1, false);
+
+        for (let p = 1; p <= totalPages; p++) {
+            const isEdge = p === 1 || p === totalPages;
+            const isNear = Math.abs(p - currentPage) <= 1;
+            if (isEdge || isNear) {
+                addBtn(String(p), p, false, p === currentPage);
+            } else if (
+                (p === 2 && currentPage > 3) ||
+                (p === totalPages - 1 && currentPage < totalPages - 2)
+            ) {
+                const dots = document.createElement('span');
+                dots.className = 'page-ellipsis';
+                dots.textContent = '...';
+                pageControls.appendChild(dots);
+            }
+        }
+
+        addBtn('Next', currentPage + 1, currentPage >= totalPages, false);
+    }
+
+    function applyFilter(resetPage) {
+        if (resetPage) currentPage = 1;
+        const matched = getMatchingCards();
+        const totalItems = matched.length;
+        const totalPages = Math.max(1, Math.ceil(totalItems / PER_PAGE));
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        const startIdx = (currentPage - 1) * PER_PAGE;
+        const endIdx = startIdx + PER_PAGE;
+        const visibleSet = new Set(matched.slice(startIdx, endIdx));
+
+        cards.forEach(card => {
+            card.style.display = visibleSet.has(card) ? 'flex' : 'none';
+        });
+
+        if (emptyFilter) {
+            emptyFilter.style.display = (cards.length > 0 && totalItems === 0) ? 'block' : 'none';
+        }
+        renderPagination(totalItems, totalPages);
+    }
+
+    pills.forEach(pill => {
+        pill.addEventListener('click', () => {
+            pills.forEach(p => p.classList.remove('is-active'));
+            pill.classList.add('is-active');
+            activeFilter = pill.dataset.filter;
+            applyFilter(true);
+        });
+    });
+
+    if (searchInput) searchInput.addEventListener('input', () => applyFilter(true));
+    applyFilter(false);
+
+    const refWrap = document.getElementById('oncoRefWrap');
+    const refInput = document.getElementById('oncoArticleRef');
+    const feedbackSection = document.getElementById('oncocare-feedback');
+    const msgInput = document.getElementById('oncoSenderMsg');
+
+    document.querySelectorAll('.discuss-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (refWrap && refInput) {
+                refWrap.style.display = 'block';
+                refInput.value = btn.dataset.ref || '';
+            }
+            feedbackSection?.scrollIntoView({ behavior: 'smooth' });
+            setTimeout(() => msgInput?.focus(), 400);
+        });
+    });
+
+    const oncoForm = document.getElementById('oncoQuickForm');
+    oncoForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fb = document.getElementById('oncoFormFeedback');
+        const btn = document.getElementById('oncoSubmitBtn');
+        const name = document.getElementById('oncoSenderName').value.trim();
+        const email = document.getElementById('oncoSenderEmail').value.trim();
+        const message = document.getElementById('oncoSenderMsg').value.trim();
+        const article_ref = refInput ? refInput.value.trim() : '';
+
+        btn.disabled = true;
+        fb.style.color = 'var(--text-secondary)';
+        fb.textContent = 'Sending...';
+
+        try {
+            const res = await fetch('/api/contact', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name,
+                    email,
+                    topic: 'OncoCare Research',
+                    article_ref,
+                    message
+                })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to send.');
+            fb.style.color = 'var(--accent)';
+            fb.textContent = 'Sent to Dr. Rajan Poudel.';
+            oncoForm.reset();
+            if (refWrap) refWrap.style.display = 'none';
+        } catch (err) {
+            fb.style.color = '#ff6b8b';
+            fb.textContent = err.message;
+        } finally {
+            btn.disabled = false;
+        }
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin Login | Dr. Rajan Poudel</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0b0b0f;
+            --bg-card: rgba(25, 25, 34, 0.78);
+            --text-primary: #f5f4ed;
+            --text-secondary: #a4a3ad;
+            --accent: #d7ff3f;
+            --accent-secondary: #b28cff;
+            --accent-glow: rgba(215, 255, 63, 0.28);
+            --rose: #ff6b8b;
+            --border: rgba(245, 244, 237, 0.14);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            background-image:
+                radial-gradient(circle at 80% 10%, rgba(178, 140, 255, 0.14), transparent 28rem),
+                radial-gradient(circle at 12% 72%, rgba(215, 255, 63, 0.08), transparent 24rem);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            position: relative;
+        }
+        .dot-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(215, 255, 63, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(215, 255, 63, 0.03) 1px, transparent 1px);
+            background-size: 56px 56px;
+        }
+        .login-card {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 430px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 36px 30px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+        }
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        .logo-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(120deg, #d7ff3f, #a5e637);
+            color: #0b0b0f;
+            display: grid;
+            place-items: center;
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 1.2rem;
+            box-shadow: 0 8px 22px rgba(215, 255, 63, 0.25);
+        }
+        .brand-row span {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+        h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 700;
+            line-height: 1.15;
+            margin-bottom: 6px;
+        }
+        .sub {
+            font-family: 'DM Mono', monospace;
+            color: var(--accent);
+            font-size: 0.72rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            margin-bottom: 24px;
+        }
+        .alert {
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            margin-bottom: 18px;
+            background: rgba(255, 107, 139, 0.12);
+            color: #ff8fa7;
+            border: 1px solid rgba(255, 107, 139, 0.32);
+        }
+        .alert-warn {
+            background: rgba(215, 255, 63, 0.08);
+            color: var(--accent);
+            border-color: rgba(215, 255, 63, 0.3);
+        }
+        .field { margin-bottom: 18px; }
+        .field label {
+            display: block;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.68rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 7px;
+        }
+        .input-wrap { position: relative; }
+        .field input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            font-family: inherit;
+            font-size: 0.95rem;
+            background: rgba(11, 11, 15, 0.78);
+            color: var(--text-primary);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .field input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(215, 255, 63, 0.12);
+        }
+        .pw-toggle {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 6px;
+            font-size: 1.05rem;
+        }
+        .pw-toggle:hover { color: var(--accent); }
+        .btn-submit {
+            width: 100%;
+            padding: 13px 20px;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(120deg, #d7ff3f, #a5e637);
+            color: #0b0b0f;
+            font-family: inherit;
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 28px var(--accent-glow);
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            margin-top: 20px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+        .back-link:hover { color: var(--accent); }
+        @media (max-width: 480px) {
+            .login-card { padding: 28px 20px; border-radius: 18px; }
+            h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dot-bg" aria-hidden="true"></div>
+
+    <div class="login-card">
+        <div class="brand-row">
+            <div class="logo-icon">R</div>
+            <span>Rajan<span style="color:var(--accent)">.</span></span>
+        </div>
+
+        <h1>Dr. Rajan Poudel</h1>
+        <p class="sub">Admin Console</p>
+
+        {% if not env_configured %}
+        <div class="alert alert-warn">
+            Set <code>ADMIN_USERNAME</code> and <code>ADMIN_PASSWORD</code> in your <code>.env</code> or Vercel Environment Variables.
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('admin_login') }}">
+            <div class="field">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required autocomplete="username" autofocus>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="input-wrap">
+                    <input type="password" id="password" name="password" required autocomplete="current-password" style="padding-right:42px;">
+                    <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password">
+                        <i class="ri-eye-line" id="pwIcon"></i>
+                    </button>
+                </div>
+            </div>
+            <button type="submit" class="btn-submit">
+                <i class="ri-login-box-line"></i> Sign In
+            </button>
+        </form>
+
+        <a href="{{ url_for('index') }}" class="back-link"><i class="ri-arrow-left-line"></i> Back to Portfolio</a>
+    </div>
+
+    <script>
+        (function() {
+            var toggle = document.getElementById('pwToggle');
+            var input = document.getElementById('password');
+            var icon = document.getElementById('pwIcon');
+            if (toggle && input && icon) {
+                toggle.addEventListener('click', function() {
+                    var isPw = input.type === 'password';
+                    input.type = isPw ? 'text' : 'password';
+                    icon.className = isPw ? 'ri-eye-off-line' : 'ri-eye-line';
+                });
+            }
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Skills — Rajan Poudel (Dr. Rajan Poudel) | Medicine &amp; Software{% endblock %}
+{% block meta_description %}Explore the medical competencies and software development skills of Rajan Poudel (Dr. Rajan Poudel): MBBS clinical training, oncology research, Python, Flask, Next.js, Flutter, and MongoDB.{% endblock %}
+{% block canonical %}{{ site_url }}/skills{% endblock %}
+{% block hreflang_en %}{{ site_url }}/skills{% endblock %}
+{% block og_title %}Skills of Rajan Poudel (Dr. Rajan Poudel){% endblock %}
+{% block og_description %}Clinical medicine, oncology reading, and full-stack software skills including Python, Next.js, Flutter, and MongoDB.{% endblock %}
+{% block og_url %}{{ site_url }}/skills{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "{{ site_url }}/skills#webpage",
+      "url": "{{ site_url }}/skills",
+      "name": "Skills of Rajan Poudel (Dr. Rajan Poudel)",
+      "description": "Medical focus areas and full-stack software development technologies practiced by Rajan Poudel (Dr. Rajan Poudel).",
+      "about": { "@id": "{{ site_url }}/#person" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Rajan Poudel", "item": "{{ site_url }}/" },
+        { "@type": "ListItem", "position": 2, "name": "Skills", "item": "{{ site_url }}/skills" }
+      ]
+    }
+  ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<section class="page-hero section">
+    <div class="container">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+            <a href="{{ url_for('index') }}">Home</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Skills</span>
+        </nav>
+
+        <div class="section-tag" style="margin-bottom:16px;"><i class="ri-tools-line" aria-hidden="true"></i> Skills</div>
+        <h1 class="page-hero-title">Medical &amp; <span style="color:var(--accent);">Tech Skills.</span></h1>
+        <p class="page-hero-sub">Combining clinical MBBS foundations at Chitwan Medical College with full-stack software development built through real projects at GlobSoft Tech.</p>
+    </div>
+</section>
+
+<section class="skills section" style="padding-top:20px;">
+    <div class="container">
+        <div class="section-header" style="text-align:left;margin-bottom:32px;">
+            <div class="section-tag"><i class="ri-stethoscope-line" aria-hidden="true"></i> Medical Focus</div>
+            <h2 class="section-title">Clinical &amp; Oncology Competencies</h2>
+        </div>
+
+        <div class="skills-grid" style="margin-bottom:64px;">
+            <article class="skill-card" data-skill="90">
+                <div class="skill-icon-wrap"><i class="ri-heart-pulse-line" aria-hidden="true"></i></div>
+                <h3>Anatomy &amp; Physiology</h3>
+                <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:90%"></div></div>
+                <p class="skill-level">Core MBBS</p>
+            </article>
+            <article class="skill-card" data-skill="85">
+                <div class="skill-icon-wrap"><i class="ri-stethoscope-line" aria-hidden="true"></i></div>
+                <h3>Clinical Medicine</h3>
+                <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:85%"></div></div>
+                <p class="skill-level">Active Training</p>
+            </article>
+            <article class="skill-card" data-skill="88">
+                <div class="skill-icon-wrap"><i class="ri-microscope-line" aria-hidden="true"></i></div>
+                <h3>Oncology Reading</h3>
+                <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:88%"></div></div>
+                <p class="skill-level">Daily Log (OncoCare)</p>
+            </article>
+            <article class="skill-card" data-skill="82">
+                <div class="skill-icon-wrap"><i class="ri-capsule-line" aria-hidden="true"></i></div>
+                <h3>Pathology &amp; Therapy</h3>
+                <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:82%"></div></div>
+                <p class="skill-level">Focused Study</p>
+            </article>
+            <article class="skill-card" data-skill="82">
+                <div class="skill-icon-wrap"><i class="ri-shield-cross-line" aria-hidden="true"></i></div>
+                <h3>Preventive Health</h3>
+                <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:82%"></div></div>
+                <p class="skill-level">Community Focus</p>
+            </article>
+            <article class="skill-card" data-skill="84">
+                <div class="skill-icon-wrap"><i class="ri-search-eye-line" aria-hidden="true"></i></div>
+                <h3>Medical Research</h3>
+                <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:84%"></div></div>
+                <p class="skill-level">Literature Review</p>
+            </article>
+        </div>
+
+        <div class="section-header" style="text-align:left;margin-bottom:32px;">
+            <div class="section-tag"><i class="ri-code-box-line" aria-hidden="true"></i> Software Engineering</div>
+            <h2 class="section-title">Development Stack &amp; Leadership</h2>
+        </div>
+
+        <div class="skills-grid">
+            <article class="skill-card" data-skill="92">
+                <div class="skill-icon-wrap"><i class="ri-html5-line" aria-hidden="true"></i></div>
+                <h3>HTML / CSS / UI</h3>
+                <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:92%"></div></div>
+                <p class="skill-level">Advanced</p>
+            </article>
+            <article class="skill-card" data-skill="90">
+                <div class="skill-icon-wrap"><i class="ri-javascript-line" aria-hidden="true"></i></div>
+                <h3>JavaScript &amp; Next.js</h3>
+                <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:90%"></div></div>
+                <p class="skill-level">Full Stack Web</p>
+            </article>
+            <article class="skill-card" data-skill="90">
+                <div class="skill-icon-wrap"><i class="ri-terminal-box-line" aria-hidden="true"></i></div>
+                <h3>Python &amp; Flask</h3>
+                <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:90%"></div></div>
+                <p class="skill-level">APIs &amp; Automation</p>
+            </article>
+            <article class="skill-card" data-skill="86">
+                <div class="skill-icon-wrap"><i class="ri-flutter-line" aria-hidden="true"></i></div>
+                <h3>Flutter</h3>
+                <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:86%"></div></div>
+                <p class="skill-level">Cross-Platform Apps</p>
+            </article>
+            <article class="skill-card" data-skill="88">
+                <div class="skill-icon-wrap"><i class="ri-database-2-line" aria-hidden="true"></i></div>
+                <h3>MongoDB</h3>
+                <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:88%"></div></div>
+                <p class="skill-level">Cloud Databases</p>
+            </article>
+            <article class="skill-card" data-skill="88">
+                <div class="skill-icon-wrap"><i class="ri-team-line" aria-hidden="true"></i></div>
+                <h3>Leadership &amp; Product</h3>
+                <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:88%"></div></div>
+                <p class="skill-level">Founder, GlobSoft Tech</p>
+            </article>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:48px;">
+            <a href="{{ url_for('oncocare') }}" class="btn btn-primary">
+                <i class="ri-microscope-line" aria-hidden="true"></i> See OncoCare in Action
+            </a>
+            <a href="{{ url_for('contact') }}" class="btn btn-outline">
+                <i class="ri-chat-smile-2-line" aria-hidden="true"></i> Collaborate
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /about
+Allow: /skills
+Allow: /oncocare
+Allow: /contact
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://rajan-poudel.com.np/sitemap.xml

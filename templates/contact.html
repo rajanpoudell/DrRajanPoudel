@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Contact Rajan Poudel (Dr. Rajan Poudel) | Chitwan, Nepal{% endblock %}
+{% block meta_description %}Contact Rajan Poudel (Dr. Rajan Poudel) for clinical medicine, OncoCare oncology research discussions, or software development collaborations via email, phone, or message.{% endblock %}
+{% block canonical %}{{ site_url }}/contact{% endblock %}
+{% block hreflang_en %}{{ site_url }}/contact{% endblock %}
+{% block og_title %}Contact Rajan Poudel (Dr. Rajan Poudel){% endblock %}
+{% block og_description %}Reach Rajan Poudel (Dr. Rajan Poudel) directly for medicine, OncoCare research, or software collaborations.{% endblock %}
+{% block og_url %}{{ site_url }}/contact{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ContactPage",
+      "@id": "{{ site_url }}/contact#webpage",
+      "url": "{{ site_url }}/contact",
+      "name": "Contact Rajan Poudel (Dr. Rajan Poudel)",
+      "description": "Direct contact page for Rajan Poudel (Dr. Rajan Poudel), MBBS student and software developer in Nepal.",
+      "mainEntity": {
+        "@type": "Person",
+        "@id": "{{ site_url }}/#person",
+        "name": "Rajan Poudel",
+        "alternateName": ["Dr. Rajan Poudel", "Dr Rajan Poudel"],
+        "email": "info@rajan-poudel.com.np",
+        "telephone": "+977-9802922270",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Bharatpur, Chitwan",
+          "addressRegion": "Bagmati Province",
+          "addressCountry": "NP"
+        }
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Rajan Poudel", "item": "{{ site_url }}/" },
+        { "@type": "ListItem", "position": 2, "name": "Contact", "item": "{{ site_url }}/contact" }
+      ]
+    }
+  ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<section class="page-hero section">
+    <div class="container">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+            <a href="{{ url_for('index') }}">Home</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Contact</span>
+        </nav>
+
+        <div class="section-tag" style="margin-bottom:16px;"><i class="ri-mail-send-line" aria-hidden="true"></i> Contact</div>
+        <h1 class="page-hero-title">Contact <span style="color:var(--accent);">Rajan Poudel</span></h1>
+        <p class="page-hero-sub">Reach Dr. Rajan Poudel for clinical medicine, OncoCare oncology research discussions, or software development collaborations.</p>
+    </div>
+</section>
+
+<section class="contact section" style="padding-top:20px;">
+    <div class="container">
+        <div class="contact-grid">
+            <div class="contact-info">
+                <h2>Open a channel.<br>Start a ripple.</h2>
+                <p>Based in Bharatpur, Chitwan, Nepal. Send a message using the quick form or reach out directly via email or phone.</p>
+
+                <div class="contact-detail">
+                    <div class="contact-detail-icon"><i class="ri-mail-line" aria-hidden="true"></i></div>
+                    <div class="contact-detail-text">
+                        <span>Email</span>
+                        <a href="mailto:info@rajan-poudel.com.np">info@rajan-poudel.com.np</a>
+                    </div>
+                </div>
+
+                <div class="contact-detail">
+                    <div class="contact-detail-icon"><i class="ri-phone-line" aria-hidden="true"></i></div>
+                    <div class="contact-detail-text">
+                        <span>Phone</span>
+                        <a href="tel:+9779802922270">+977 9802922270</a>
+                    </div>
+                </div>
+
+                <div class="contact-detail">
+                    <div class="contact-detail-icon"><i class="ri-map-pin-line" aria-hidden="true"></i></div>
+                    <div class="contact-detail-text">
+                        <span>Location</span>
+                        <span>Bharatpur, Chitwan, Nepal</span>
+                    </div>
+                </div>
+
+                <div class="social-links">
+                    <a href="https://linktr.ee/rajanpoudel" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Linktree">
+                        <i class="ri-links-line" aria-hidden="true"></i>
+                    </a>
+                    <a href="{{ url_for('oncocare') }}" class="social-link" aria-label="OncoCare Portal">
+                        <i class="ri-microscope-line" aria-hidden="true"></i>
+                    </a>
+                    <a href="mailto:info@rajan-poudel.com.np" class="social-link" aria-label="Email">
+                        <i class="ri-mail-line" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="contact-form-wrapper" id="contactWizard">
+                {% include "_contact_wizard.html" %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

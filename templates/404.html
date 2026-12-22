@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Page Not Found | Rajan Poudel{% endblock %}
+{% block meta_description %}The page you requested could not be found on rajan-poudel.com.np. Explore Home, About, Skills, OncoCare, or Contact.{% endblock %}
+{% block meta_robots %}noindex, follow{% endblock %}
+{% block meta_googlebot %}noindex, follow{% endblock %}
+
+{% block content %}
+<section class="page-hero" style="padding-bottom:96px;text-align:center;">
+    <div class="container" style="max-width:620px;">
+        <div class="eyebrow-pill" style="margin:0 auto;">
+            {{ icon('info') }}
+            <span>ERROR 404</span>
+        </div>
+        <h1>That page wasn't found.</h1>
+        <p class="page-hero-lead" style="margin-left:auto;margin-right:auto;">
+            The link may have moved when the portfolio was upgraded. Jump straight to any main section below.
+        </p>
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:24px;">
+            <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">Home</a>
+            <a href="{{ url_for('about') }}" class="btn btn-outline btn-sm">About</a>
+            <a href="{{ url_for('skills') }}" class="btn btn-outline btn-sm">Skills</a>
+            <a href="{{ url_for('oncocare') }}" class="btn btn-soft btn-sm">OncoCare</a>
+            <a href="{{ url_for('contact') }}" class="btn btn-outline btn-sm">Contact</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

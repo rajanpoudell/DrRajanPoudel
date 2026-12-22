@@ -446,6 +446,171 @@
         }
         .toast.is-shown { opacity: 1; }
 
+        /* ===== GreatDoctor Sub-tabs & Modal ===== */
+        .gd-subnav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .gd-subbtn {
+            padding: 9px 16px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: rgba(11, 11, 15, 0.55);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: 0.2s ease;
+        }
+        .gd-subbtn:hover { border-color: var(--accent); color: var(--text-primary); }
+        .gd-subbtn.is-active {
+            background: rgba(215, 255, 63, 0.14);
+            border-color: rgba(215, 255, 63, 0.4);
+            color: var(--accent);
+        }
+        .gd-subpanel { display: none; }
+        .gd-subpanel.is-active { display: block; }
+        .gd-stats-row {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .gd-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .gd-search {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(11, 11, 15, 0.75);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+        .gd-search:focus { outline: none; border-color: var(--accent); }
+        .gd-lessons-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 14px;
+        }
+        .gd-lesson-card {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            background: rgba(11, 11, 15, 0.62);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .gd-lesson-card.is-unread {
+            border-left: 3px solid var(--accent);
+        }
+        .gd-lesson-card.is-read {
+            opacity: 0.86;
+        }
+        .gd-lesson-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: auto;
+            padding-top: 8px;
+            border-top: 1px solid rgba(245, 244, 237, 0.08);
+        }
+        .gd-topic-list {
+            max-height: 460px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 4px;
+        }
+        .gd-status-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .gd-code-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: rgba(11, 11, 15, 0.82);
+            border: 1px solid var(--border);
+            font-family: 'DM Mono', monospace;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            overflow-x: auto;
+            margin-top: 8px;
+        }
+        .gd-modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(6px);
+            z-index: 120;
+            padding: 20px;
+            overflow-y: auto;
+            align-items: flex-start;
+            justify-content: center;
+        }
+        .gd-modal-backdrop.is-open { display: flex; }
+        .gd-modal {
+            width: 100%;
+            max-width: 680px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 26px;
+            margin: auto;
+            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+        }
+        .gd-modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .gd-modal-list {
+            padding-left: 18px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.7;
+        }
+        .gd-close-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+        .gd-close-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        @media (max-width: 1180px) {
+            .gd-stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
         @media (max-width: 1024px) {
             .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .grid-2 { grid-template-columns: 1fr; }
@@ -474,7 +639,7 @@
         }
 
         @media (max-width: 560px) {
-            .stats-row, .form-grid { grid-template-columns: 1fr; }
+            .stats-row, .form-grid, .gd-stats-row { grid-template-columns: 1fr; }
             .panel-card { padding: 18px 16px; }
         }
     </style>
@@ -510,6 +675,10 @@
                 <button type="button" class="side-btn" data-tab="contacts">
                     <i class="ri-mail-unread-line"></i>
                     <span class="nav-label">Contact Responses</span>
+                </button>
+                <button type="button" class="side-btn" data-tab="greatdoctor">
+                    <i class="ri-stethoscope-line"></i>
+                    <span class="nav-label">GreatDoctor</span>
                 </button>
             </nav>
         </div>
@@ -705,7 +874,174 @@
                 <div id="contactsList" class="item-list">Loading...</div>
             </div>
         </section>
+
+        <!-- TAB 4: GREATDOCTOR (Single-User Daily Digest) -->
+        <section class="tab-panel" id="tab-greatdoctor">
+            <div class="gd-toolbar">
+                <div>
+                    <h2 style="font-family:'Space Grotesk',sans-serif;font-size:1.3rem;">GreatDoctor</h2>
+                    <p class="panel-sub" style="margin:2px 0 0;">Single-user daily disease topic + YouTube + NIBL NAV + upcoming IPO digest.</p>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-primary" id="gdSendNowBtn">
+                        <i class="ri-send-plane-fill"></i> Send Now
+                    </button>
+                    <button type="button" class="btn btn-outline" id="gdMarkAllReadBtn">
+                        <i class="ri-check-double-line"></i> Mark All Read
+                    </button>
+                </div>
+            </div>
+
+            <div class="gd-stats-row">
+                <div class="stat-box">
+                    <small>Total Lessons</small>
+                    <strong id="gdStatTotal">0</strong>
+                </div>
+                <div class="stat-box">
+                    <small>Read</small>
+                    <strong id="gdStatRead">0</strong>
+                </div>
+                <div class="stat-box">
+                    <small>Unread</small>
+                    <strong id="gdStatUnread">0</strong>
+                </div>
+                <div class="stat-box">
+                    <small>In Trash</small>
+                    <strong id="gdStatTrash">0</strong>
+                </div>
+                <div class="stat-box">
+                    <small>Topics</small>
+                    <strong id="gdStatTopics">0</strong>
+                </div>
+            </div>
+
+            <div class="gd-subnav" role="tablist" aria-label="GreatDoctor sections">
+                <button type="button" class="gd-subbtn is-active" data-gd-sub="lessons">
+                    <i class="ri-book-open-line"></i> All Lessons
+                </button>
+                <button type="button" class="gd-subbtn" data-gd-sub="bin">
+                    <i class="ri-delete-bin-line"></i> Recycle Bin
+                </button>
+                <button type="button" class="gd-subbtn" data-gd-sub="settings">
+                    <i class="ri-settings-3-line"></i> Settings & Topics
+                </button>
+            </div>
+
+            <!-- Sub-tab: Lessons -->
+            <div class="gd-subpanel is-active" id="gd-sub-lessons">
+                <div class="panel-card">
+                    <div class="gd-toolbar">
+                        <input type="search" class="gd-search" id="gdLessonSearch" placeholder="Search lessons by disease name or category...">
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;" id="gdLessonFilter">
+                            <button type="button" class="btn btn-soft btn-sm" data-filter="all">All</button>
+                            <button type="button" class="btn btn-outline btn-sm" data-filter="unread">Unread</button>
+                            <button type="button" class="btn btn-outline btn-sm" data-filter="read">Read</button>
+                        </div>
+                    </div>
+                    <div id="gdLessonsContainer" class="gd-lessons-grid">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Sub-tab: Recycle Bin -->
+            <div class="gd-subpanel" id="gd-sub-bin">
+                <div class="panel-card">
+                    <h2>Recycle Bin</h2>
+                    <p class="panel-sub">Restore deleted lessons or remove them permanently.</p>
+                    <div id="gdBinContainer" class="item-list">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Sub-tab: Settings & Topics -->
+            <div class="gd-subpanel" id="gd-sub-settings">
+                <div class="grid-2">
+                    <div class="panel-card">
+                        <h2>Daily Email Settings</h2>
+                        <p class="panel-sub">Single-user mode — tied directly to this admin portal (no signup/DB users, no T-shirt price monitor).</p>
+                        <form id="gdSettingsForm">
+                            <div class="fg" style="display:flex;align-items:center;gap:10px;">
+                                <input type="checkbox" id="gdSendDaily" style="width:auto;" checked>
+                                <label for="gdSendDaily" style="margin:0;text-transform:none;font-family:inherit;color:var(--text-primary);font-size:0.9rem;">Enable daily digest emails</label>
+                            </div>
+                            <div class="form-grid">
+                                <div class="fg">
+                                    <label for="gdSendTime">Send Time (Asia/Kathmandu — NPT)</label>
+                                    <input type="time" id="gdSendTime" value="07:00">
+                                </div>
+                                <div class="fg">
+                                    <label for="gdToEmail">Recipient Email (optional override)</label>
+                                    <input type="email" id="gdToEmail" placeholder="Uses TO_EMAIL env var by default">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="ri-save-line"></i> Save Preferences
+                            </button>
+                        </form>
+
+                        <div class="gd-status-pills" id="gdEnvPills"></div>
+
+                        <div style="margin-top:18px;">
+                            <small style="font-family:'DM Mono',monospace;font-size:0.68rem;text-transform:uppercase;color:var(--accent);">cron-job.org Trigger URL (exact Nepal time)</small>
+                            <div class="gd-code-box">
+                                <span id="gdCronUrl"></span>
+                                <button type="button" class="btn btn-soft btn-sm" id="gdCopyCronBtn" style="margin-left:auto;">Copy</button>
+                            </div>
+                            <p style="font-size:0.78rem;color:var(--text-muted);margin-top:6px;">
+                                In <strong>cron-job.org</strong>, set schedule to <strong>Every 1 minute</strong> (timezone <code>Asia/Kathmandu</code>), method <code>POST</code> (or <code>GET</code>), and add header <code>X-Cron-Secret: &lt;CRON_SECRET&gt;</code>. Changing the time above takes effect immediately — no redeploy needed.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="panel-card">
+                        <h2 id="gdTopicFormTitle">Topic Bank</h2>
+                        <p class="panel-sub">Add, edit, or remove topics for future daily emails. <span id="gdCycleHint"></span></p>
+                        <form id="gdTopicForm">
+                            <input type="hidden" id="gdTopicId" value="">
+                            <div class="form-grid">
+                                <div class="fg">
+                                    <label for="gdTopicName">Topic Name</label>
+                                    <input type="text" id="gdTopicName" placeholder="e.g., Placenta Previa" required>
+                                </div>
+                                <div class="fg">
+                                    <label for="gdTopicCategory">Category</label>
+                                    <input type="text" id="gdTopicCategory" placeholder="e.g., OB-GYN" required>
+                                </div>
+                                <div class="fg full">
+                                    <label for="gdTopicQuery">YouTube Search Query</label>
+                                    <input type="text" id="gdTopicQuery" placeholder="e.g., Placenta previa" required>
+                                </div>
+                            </div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+                                <button type="submit" class="btn btn-primary" id="gdTopicSaveBtn">
+                                    <i class="ri-add-circle-line"></i> Add Topic
+                                </button>
+                                <button type="button" class="btn btn-outline" id="gdTopicCancelBtn" style="display:none;">Cancel</button>
+                            </div>
+                        </form>
+                        <input type="search" class="gd-search" id="gdTopicSearch" placeholder="Filter topics..." style="width:100%;margin-bottom:12px;">
+                        <div id="gdTopicsList" class="gd-topic-list">Loading...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
+
+    <!-- GreatDoctor Lesson Detail Modal -->
+    <div class="gd-modal-backdrop" id="gdLessonModal" aria-hidden="true">
+        <div class="gd-modal" role="dialog" aria-modal="true" aria-labelledby="gdModalTitle">
+            <div class="gd-modal-head">
+                <div>
+                    <span class="chip" id="gdModalCategory">Category</span>
+                    <h2 id="gdModalTitle" style="font-family:'Syne',sans-serif;margin-top:8px;">Lesson Title</h2>
+                    <p id="gdModalMeta" style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;"></p>
+                </div>
+                <button type="button" class="gd-close-btn" id="gdModalCloseBtn" aria-label="Close">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+            <div id="gdModalBody" style="display:flex;flex-direction:column;gap:14px;"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;padding-top:14px;border-top:1px solid var(--border);" id="gdModalActions"></div>
+        </div>
+    </div>
 
     <div class="toast" id="adminToast"></div>
 
@@ -722,6 +1058,11 @@
             return String(str || '').replace(/[&<>"']/g, m => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
             }[m]));
+        }
+
+        function safeHref(url) {
+            const cleaned = String(url || '').trim();
+            return /^https?:\/\//i.test(cleaned) ? cleaned : '';
         }
 
         const artDateInput = document.getElementById('artDate');
@@ -757,7 +1098,8 @@
         });
         overlay?.addEventListener('click', closeMobileSidebar);
 
-        const pageTitles = { overview: 'Overview', oncocare: 'OncoCare', contacts: 'Contact Responses' };
+        const pageTitles = { overview: 'Overview', oncocare: 'OncoCare', contacts: 'Contact Responses', greatdoctor: 'GreatDoctor' };
+        let gdLoaded = false;
         document.querySelectorAll('.side-btn[data-tab]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const tab = btn.dataset.tab;
@@ -767,6 +1109,10 @@
                 document.getElementById('tab-' + tab).classList.add('is-active');
                 document.getElementById('pageTitle').textContent = pageTitles[tab] || 'Dashboard';
                 closeMobileSidebar();
+                if (tab === 'greatdoctor' && !gdLoaded) {
+                    gdLoaded = true;
+                    loadGreatDoctorAll();
+                }
             });
         });
 
@@ -1085,6 +1431,418 @@
         loadArticles();
         loadTreatments();
         loadContacts();
+
+        // ==================== GREATDOCTOR (SINGLE-USER) ====================
+        let gdLessons = [];
+        let gdTopics = [];
+        let gdFilter = 'all';
+
+        const gdCronUrlEl = document.getElementById('gdCronUrl');
+        if (gdCronUrlEl) {
+            gdCronUrlEl.textContent = window.location.origin + '/api/cron/greatdoctor?check_time=1';
+        }
+        document.getElementById('gdCopyCronBtn')?.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(gdCronUrlEl.textContent);
+                showToast('Cron URL copied.');
+            } catch (e) {
+                showToast('Copy failed — copy manually.');
+            }
+        });
+
+        document.querySelectorAll('.gd-subbtn[data-gd-sub]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.gdSub;
+                document.querySelectorAll('.gd-subbtn').forEach(b => b.classList.remove('is-active'));
+                btn.classList.add('is-active');
+                document.querySelectorAll('.gd-subpanel').forEach(p => p.classList.remove('is-active'));
+                document.getElementById('gd-sub-' + target).classList.add('is-active');
+                if (target === 'bin') loadGdBin();
+                if (target === 'settings') { loadGdSettings(); loadGdTopics(); }
+            });
+        });
+
+        function applyGdStats(stats) {
+            if (!stats) return;
+            document.getElementById('gdStatTotal').textContent = stats.total ?? 0;
+            document.getElementById('gdStatRead').textContent = stats.read ?? 0;
+            document.getElementById('gdStatUnread').textContent = stats.unread ?? 0;
+            document.getElementById('gdStatTrash').textContent = stats.in_recycle_bin ?? 0;
+            document.getElementById('gdStatTopics').textContent = stats.topic_count ?? 0;
+            const hint = document.getElementById('gdCycleHint');
+            if (hint && typeof stats.remaining_in_cycle === 'number') {
+                hint.textContent = `${stats.remaining_in_cycle} left in current cycle before repeating.`;
+            }
+        }
+
+        function fmtDate(iso) {
+            if (!iso) return '—';
+            const d = new Date(iso);
+            return isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        async function loadGreatDoctorAll() {
+            await Promise.all([loadGdLessons(), loadGdBin(), loadGdSettings(), loadGdTopics()]);
+        }
+
+        async function loadGdLessons() {
+            const box = document.getElementById('gdLessonsContainer');
+            try {
+                const data = await api('/api/admin/greatdoctor/lessons');
+                gdLessons = data.lessons || [];
+                applyGdStats(data.stats);
+                renderGdLessons();
+            } catch (e) {
+                box.innerHTML = `<p style="color:var(--rose);font-size:0.9rem;">${esc(e.message)}</p>`;
+            }
+        }
+
+        function renderGdLessons() {
+            const box = document.getElementById('gdLessonsContainer');
+            const q = (document.getElementById('gdLessonSearch')?.value || '').trim().toLowerCase();
+            const list = gdLessons.filter(item => {
+                if (gdFilter === 'read' && !item.read) return false;
+                if (gdFilter === 'unread' && item.read) return false;
+                if (q) {
+                    const hay = `${item.name} ${item.category}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (!list.length) {
+                box.innerHTML = `<p style="color:var(--text-muted);font-size:0.9rem;">${gdLessons.length ? 'No lessons match your search/filter.' : 'No lessons sent yet. Click "Send Now" to deliver your first topic.'}</p>`;
+                return;
+            }
+
+            box.innerHTML = list.map(item => {
+                const vidUrl = safeHref(item.video_info?.url);
+                const vidTitle = item.video_info?.title || 'Watch lecture on YouTube';
+                return `
+                <article class="gd-lesson-card ${item.read ? 'is-read' : 'is-unread'}">
+                    <div class="item-row-top">
+                        <span class="chip">${esc(item.category)}</span>
+                        <span class="chip ${item.read ? '' : 'unread'}">${item.read ? 'Read' : 'Unread'}</span>
+                    </div>
+                    <div>
+                        <h3 style="font-size:1rem;font-family:'Space Grotesk',sans-serif;">${esc(item.name)}</h3>
+                        <small style="color:var(--text-muted);">${fmtDate(item.sent_at)}</small>
+                    </div>
+                    ${vidUrl ? `<a href="${esc(vidUrl)}" target="_blank" rel="noopener" style="font-size:0.83rem;color:var(--accent);text-decoration:none;"><i class="ri-youtube-line"></i> ${esc(vidTitle)}</a>` : ''}
+                    <div class="gd-lesson-actions">
+                        <button type="button" class="btn btn-soft btn-sm" onclick="gdViewLesson('${item.id}')">View</button>
+                        ${item.read ? '' : `<button type="button" class="btn btn-outline btn-sm" onclick="gdMarkRead('${item.id}')">Mark Read</button>`}
+                        <button type="button" class="btn btn-outline btn-sm" onclick="gdResend('${item.id}')">Resend</button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="gdTrash('${item.id}')">Trash</button>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        document.getElementById('gdLessonSearch')?.addEventListener('input', renderGdLessons);
+        document.querySelectorAll('#gdLessonFilter button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#gdLessonFilter button').forEach(b => b.className = 'btn btn-outline btn-sm');
+                btn.className = 'btn btn-soft btn-sm';
+                gdFilter = btn.dataset.filter;
+                renderGdLessons();
+            });
+        });
+
+        const gdModal = document.getElementById('gdLessonModal');
+        function closeGdModal() {
+            gdModal.classList.remove('is-open');
+            gdModal.setAttribute('aria-hidden', 'true');
+        }
+        document.getElementById('gdModalCloseBtn')?.addEventListener('click', closeGdModal);
+        gdModal?.addEventListener('click', (e) => { if (e.target === gdModal) closeGdModal(); });
+
+        window.gdViewLesson = function(id) {
+            const item = gdLessons.find(x => x.id === id);
+            if (!item) return;
+            document.getElementById('gdModalCategory').textContent = item.category;
+            document.getElementById('gdModalTitle').textContent = item.name;
+            const metaParts = [`Sent: ${fmtDate(item.sent_at)}`];
+            if (item.read_at) metaParts.push(`Read: ${fmtDate(item.read_at)}`);
+            document.getElementById('gdModalMeta').textContent = metaParts.join(' · ');
+
+            const bodyParts = [];
+            if (item.wiki_info?.summary) {
+                bodyParts.push(`
+                    <div class="item-row">
+                        <small style="color:var(--accent);font-family:'DM Mono',monospace;text-transform:uppercase;">Overview</small>
+                        <p style="font-size:0.9rem;color:var(--text-secondary);margin-top:6px;line-height:1.65;">${esc(item.wiki_info.summary)}</p>
+                    </div>`);
+            }
+            const vidUrl = safeHref(item.video_info?.url);
+            if (vidUrl) {
+                bodyParts.push(`
+                    <div class="item-row">
+                        <small style="color:var(--accent);font-family:'DM Mono',monospace;text-transform:uppercase;">Educational Video</small>
+                        <p style="margin-top:6px;font-weight:600;">${esc(item.video_info.title || item.name)}</p>
+                        <a href="${esc(vidUrl)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="margin-top:10px;">
+                            <i class="ri-youtube-fill"></i> Watch on YouTube
+                        </a>
+                    </div>`);
+            }
+            bodyParts.push(`
+                <div class="item-row">
+                    <small style="color:var(--accent);font-family:'DM Mono',monospace;text-transform:uppercase;">Key Learning Points</small>
+                    <ul class="gd-modal-list" style="margin-top:8px;">
+                        <li>Understand the pathophysiology and epidemiology</li>
+                        <li>Learn diagnostic criteria and investigations</li>
+                        <li>Master treatment protocols and drug management</li>
+                        <li>Identify warning signs and complications</li>
+                        <li>Know about adverse drug reactions (ADRs)</li>
+                    </ul>
+                    <p style="font-size:0.8rem;color:var(--text-muted);margin-top:8px;">Topics cycle cleanly and only repeat after completing the full deck (~150+ days).</p>
+                </div>`);
+            document.getElementById('gdModalBody').innerHTML = bodyParts.join('');
+
+            document.getElementById('gdModalActions').innerHTML = `
+                ${item.read ? '' : `<button type="button" class="btn btn-primary btn-sm" onclick="gdMarkRead('${item.id}', true)">Mark as Read</button>`}
+                <button type="button" class="btn btn-soft btn-sm" onclick="gdResend('${item.id}')">Resend Email</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Print</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="gdTrash('${item.id}', true)">Move to Trash</button>
+            `;
+            gdModal.classList.add('is-open');
+            gdModal.setAttribute('aria-hidden', 'false');
+        };
+
+        window.gdMarkRead = async function(id, fromModal = false) {
+            try {
+                const data = await api(`/api/admin/greatdoctor/lessons/${id}/read`, { method: 'POST' });
+                applyGdStats(data.stats);
+                showToast('Marked as read.');
+                if (fromModal) closeGdModal();
+                loadGdLessons();
+            } catch (e) { showToast(e.message); }
+        };
+
+        document.getElementById('gdMarkAllReadBtn')?.addEventListener('click', async () => {
+            if (!confirm('Mark all GreatDoctor lessons as read?')) return;
+            try {
+                const data = await api('/api/admin/greatdoctor/lessons/mark-all-read', { method: 'POST' });
+                applyGdStats(data.stats);
+                showToast('All lessons marked as read.');
+                loadGdLessons();
+            } catch (e) { showToast(e.message); }
+        });
+
+        window.gdTrash = async function(id, fromModal = false) {
+            if (!confirm('Move this lesson to the recycle bin?')) return;
+            try {
+                const data = await api(`/api/admin/greatdoctor/lessons/${id}/trash`, { method: 'POST' });
+                applyGdStats(data.stats);
+                showToast('Moved to recycle bin.');
+                if (fromModal) closeGdModal();
+                loadGdLessons();
+                loadGdBin();
+            } catch (e) { showToast(e.message); }
+        };
+
+        window.gdResend = async function(id) {
+            showToast('Sending email...');
+            try {
+                await api(`/api/admin/greatdoctor/lessons/${id}/resend`, { method: 'POST' });
+                showToast('Email resent!');
+            } catch (e) { showToast(e.message); }
+        };
+
+        document.getElementById('gdSendNowBtn')?.addEventListener('click', async () => {
+            const btn = document.getElementById('gdSendNowBtn');
+            btn.disabled = true;
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="ri-loader-4-line"></i> Sending...';
+            try {
+                const data = await api('/api/admin/greatdoctor/send-now', { method: 'POST' });
+                applyGdStats(data.stats);
+                if (data.email_sent) {
+                    showToast(`Sent: ${data.topic}`);
+                } else {
+                    showToast(`Saved "${data.topic}" (${data.email_error || 'email skipped'})`);
+                }
+                loadGdLessons();
+            } catch (e) {
+                showToast(e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        });
+
+        async function loadGdBin() {
+            const box = document.getElementById('gdBinContainer');
+            try {
+                const data = await api('/api/admin/greatdoctor/recycle-bin');
+                applyGdStats(data.stats);
+                const items = data.items || [];
+                if (!items.length) {
+                    box.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem;">Recycle bin is empty.</p>';
+                    return;
+                }
+                box.innerHTML = items.map(item => `
+                    <div class="item-row">
+                        <div class="item-row-top">
+                            <div>
+                                <span class="chip">${esc(item.category)}</span>
+                                <h4 style="margin:6px 0 2px;">${esc(item.name)}</h4>
+                                <small style="color:var(--text-muted);">Deleted: ${fmtDate(item.deleted_at)}</small>
+                            </div>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <button type="button" class="btn btn-soft btn-sm" onclick="gdRestore('${item.id}')">Restore</button>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="gdDeleteForever('${item.id}')">Delete Forever</button>
+                            </div>
+                        </div>
+                    </div>`).join('');
+            } catch (e) {
+                box.innerHTML = `<p style="color:var(--rose);font-size:0.9rem;">${esc(e.message)}</p>`;
+            }
+        }
+
+        window.gdRestore = async function(id) {
+            try {
+                const data = await api(`/api/admin/greatdoctor/recycle-bin/${id}/restore`, { method: 'POST' });
+                applyGdStats(data.stats);
+                showToast('Lesson restored.');
+                loadGdBin();
+                loadGdLessons();
+            } catch (e) { showToast(e.message); }
+        };
+
+        window.gdDeleteForever = async function(id) {
+            if (!confirm('Permanently delete this lesson? This cannot be undone.')) return;
+            try {
+                const data = await api(`/api/admin/greatdoctor/recycle-bin/${id}`, { method: 'DELETE' });
+                applyGdStats(data.stats);
+                showToast('Lesson permanently deleted.');
+                loadGdBin();
+            } catch (e) { showToast(e.message); }
+        };
+
+        async function loadGdSettings() {
+            try {
+                const data = await api('/api/admin/greatdoctor/settings');
+                const s = data.settings || {};
+                document.getElementById('gdSendDaily').checked = Boolean(s.send_daily);
+                const hh = String(s.send_hour ?? 7).padStart(2, '0');
+                const mm = String(s.send_minute ?? 0).padStart(2, '0');
+                document.getElementById('gdSendTime').value = `${hh}:${mm}`;
+                document.getElementById('gdToEmail').value = s.to_email || '';
+                document.getElementById('gdToEmail').placeholder = s.default_to_email || 'Uses TO_EMAIL env var';
+                document.getElementById('gdEnvPills').innerHTML = `
+                    <span class="chip ${s.smtp_configured ? '' : 'unread'}">SMTP ${s.smtp_configured ? 'Ready' : 'Missing'}</span>
+                    <span class="chip ${s.youtube_configured ? '' : 'primary-star'}">YouTube API ${s.youtube_configured ? 'Ready' : 'Fallback Search'}</span>
+                    <span class="chip ${s.cron_configured ? '' : 'unread'}">CRON_SECRET ${s.cron_configured ? 'Set' : 'Missing'}</span>
+                `;
+            } catch (e) {}
+        }
+
+        document.getElementById('gdSettingsForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const [hh, mm] = (document.getElementById('gdSendTime').value || '07:00').split(':');
+            try {
+                await api('/api/admin/greatdoctor/settings', {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        send_daily: document.getElementById('gdSendDaily').checked,
+                        send_hour: parseInt(hh || '7', 10),
+                        send_minute: parseInt(mm || '0', 10),
+                        to_email: document.getElementById('gdToEmail').value.trim(),
+                    })
+                });
+                showToast('GreatDoctor settings saved.');
+                loadGdSettings();
+            } catch (err) { showToast(err.message); }
+        });
+
+        async function loadGdTopics() {
+            const box = document.getElementById('gdTopicsList');
+            try {
+                const data = await api('/api/admin/greatdoctor/topics');
+                gdTopics = data.topics || [];
+                renderGdTopics();
+            } catch (e) {
+                box.innerHTML = `<p style="color:var(--rose);font-size:0.9rem;">${esc(e.message)}</p>`;
+            }
+        }
+
+        function renderGdTopics() {
+            const box = document.getElementById('gdTopicsList');
+            const q = (document.getElementById('gdTopicSearch')?.value || '').trim().toLowerCase();
+            const list = gdTopics.filter(t => !q || `${t.name} ${t.category} ${t.query}`.toLowerCase().includes(q));
+            if (!list.length) {
+                box.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem;">No matching topics.</p>';
+                return;
+            }
+            box.innerHTML = list.map(t => `
+                <div class="item-row" style="padding:12px;">
+                    <div class="item-row-top">
+                        <div>
+                            <strong>${esc(t.name)}</strong>
+                            <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:2px;">${esc(t.category)} · ${esc(t.query)}</div>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" class="btn btn-soft btn-sm" onclick="gdEditTopic('${t.id}')">Edit</button>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="gdDeleteTopic('${t.id}')">Delete</button>
+                        </div>
+                    </div>
+                </div>`).join('');
+        }
+
+        document.getElementById('gdTopicSearch')?.addEventListener('input', renderGdTopics);
+
+        window.gdEditTopic = function(id) {
+            const t = gdTopics.find(x => x.id === id);
+            if (!t) return;
+            document.getElementById('gdTopicId').value = t.id;
+            document.getElementById('gdTopicName').value = t.name;
+            document.getElementById('gdTopicCategory').value = t.category;
+            document.getElementById('gdTopicQuery').value = t.query;
+            document.getElementById('gdTopicSaveBtn').innerHTML = '<i class="ri-save-line"></i> Save Topic';
+            document.getElementById('gdTopicCancelBtn').style.display = 'inline-flex';
+            document.getElementById('gdTopicName').focus();
+        };
+
+        document.getElementById('gdTopicCancelBtn')?.addEventListener('click', () => {
+            document.getElementById('gdTopicForm').reset();
+            document.getElementById('gdTopicId').value = '';
+            document.getElementById('gdTopicSaveBtn').innerHTML = '<i class="ri-add-circle-line"></i> Add Topic';
+            document.getElementById('gdTopicCancelBtn').style.display = 'none';
+        });
+
+        document.getElementById('gdTopicForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('gdTopicId').value;
+            const payload = {
+                name: document.getElementById('gdTopicName').value.trim(),
+                category: document.getElementById('gdTopicCategory').value.trim(),
+                query: document.getElementById('gdTopicQuery').value.trim(),
+            };
+            try {
+                if (id) {
+                    await api(`/api/admin/greatdoctor/topics/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+                    showToast('Topic updated.');
+                    document.getElementById('gdTopicCancelBtn').click();
+                } else {
+                    const data = await api('/api/admin/greatdoctor/topics', { method: 'POST', body: JSON.stringify(payload) });
+                    applyGdStats(data.stats);
+                    showToast('Topic added.');
+                    document.getElementById('gdTopicForm').reset();
+                }
+                loadGdTopics();
+            } catch (err) { showToast(err.message); }
+        });
+
+        window.gdDeleteTopic = async function(id) {
+            if (!confirm('Delete this topic from future lessons?')) return;
+            try {
+                const data = await api(`/api/admin/greatdoctor/topics/${id}`, { method: 'DELETE' });
+                applyGdStats(data.stats);
+                showToast('Topic deleted.');
+                loadGdTopics();
+            } catch (e) { showToast(e.message); }
+        };
     })();
     </script>
 </body>

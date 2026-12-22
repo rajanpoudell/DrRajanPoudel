@@ -27,6 +27,8 @@ from pymongo import DESCENDING, MongoClient
 
 load_dotenv()
 
+from greatdoctor import service as gd_service
+
 app = Flask(__name__, static_folder="static", template_folder="templates")
 
 # Stable secret key even across serverless cold starts when SECRET_KEY isn't explicitly set
@@ -69,7 +71,7 @@ def invalidate_public_cache():
 def get_db(ping: bool = False):
     """Return (db, error_message) using a cached MongoClient for MongoDB Atlas."""
     global _mongo_client
-    uri = os.environ.get("MONGODB_URI", "").strip()
+    uri = (os.environ.get("MONGODB_URI") or os.environ.get("MONGO_URI") or "").strip()
     if not uri:
         return None, "MONGODB_URI is not configured in environment variables."
 
@@ -90,6 +92,24 @@ def get_db(ping: bool = False):
     except Exception as exc:
         _mongo_client = None
         return None, f"MongoDB connection failed: {exc}"
+
+
+def get_gd_db():
+    """Return (db, error_message) for GreatDoctor using the shared MongoClient.
+
+    Defaults to the portfolio database, or uses GREATDOCTOR_DB_NAME / DB_NAME
+    if explicitly set (so an existing medical_portal DB can be reused directly).
+    """
+    db, err = get_db(ping=False)
+    if db is None:
+        return None, err
+    gd_db_name = (
+        os.environ.get("GREATDOCTOR_DB_NAME", "").strip()
+        or os.environ.get("DB_NAME", "").strip()
+    )
+    if gd_db_name:
+        return _mongo_client[gd_db_name], None
+    return db, None
 
 
 def get_cached_article_count():
@@ -888,6 +908,255 @@ def admin_delete_treatment(treatment_id):
         return jsonify({"ok": False, "error": "Treatment not found."}), 404
     invalidate_public_cache()
     return jsonify({"ok": True})
+
+
+# ==============================================================================
+# GreatDoctor Single-User Admin API Endpoints (No multi-user auth, no price alert)
+# ==============================================================================
+
+@app.route("/api/admin/greatdoctor/summary", methods=["GET"])
+@login_required
+def gd_summary():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    return jsonify({
+        "ok": True,
+        "stats": gd_service.get_stats(db),
+        "settings": gd_service.get_settings(db),
+    })
+
+
+@app.route("/api/admin/greatdoctor/lessons", methods=["GET"])
+@login_required
+def gd_list_lessons():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    return jsonify({
+        "ok": True,
+        "lessons": gd_service.list_lessons(db),
+        "stats": gd_service.get_stats(db),
+    })
+
+
+@app.route("/api/admin/greatdoctor/lessons/<status_id>/read", methods=["POST"])
+@login_required
+def gd_mark_read(status_id):
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    if not gd_service.mark_as_read(db, status_id):
+        return jsonify({"ok": False, "error": "Lesson not found."}), 404
+    return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
+
+
+@app.route("/api/admin/greatdoctor/lessons/mark-all-read", methods=["POST"])
+@login_required
+def gd_mark_all_read():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    updated = gd_service.mark_all_read(db)
+    return jsonify({"ok": True, "updated": updated, "stats": gd_service.get_stats(db)})
+
+
+@app.route("/api/admin/greatdoctor/lessons/<status_id>/trash", methods=["POST"])
+@login_required
+def gd_trash_lesson(status_id):
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    if not gd_service.soft_delete_lesson(db, status_id):
+        return jsonify({"ok": False, "error": "Lesson not found."}), 404
+    return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
+
+
+@app.route("/api/admin/greatdoctor/lessons/<status_id>/resend", methods=["POST"])
+@login_required
+def gd_resend_lesson(status_id):
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    try:
+        ok, err = gd_service.resend_lesson_email(db, status_id)
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
+    if not ok:
+        return jsonify({"ok": False, "error": err}), 400
+    return jsonify({"ok": True, "message": "Email resent successfully."})
+
+
+@app.route("/api/admin/greatdoctor/recycle-bin", methods=["GET"])
+@login_required
+def gd_list_recycle_bin():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    return jsonify({
+        "ok": True,
+        "items": gd_service.list_recycle_bin(db),
+        "stats": gd_service.get_stats(db),
+    })
+
+
+@app.route("/api/admin/greatdoctor/recycle-bin/<status_id>/restore", methods=["POST"])
+@login_required
+def gd_restore_lesson(status_id):
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    if not gd_service.restore_lesson(db, status_id):
+        return jsonify({"ok": False, "error": "Item not found."}), 404
+    return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
+
+
+@app.route("/api/admin/greatdoctor/recycle-bin/<status_id>", methods=["DELETE"])
+@login_required
+def gd_permanent_delete(status_id):
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    if not gd_service.permanent_delete_lesson(db, status_id):
+        return jsonify({"ok": False, "error": "Item not found."}), 404
+    return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
+
+
+@app.route("/api/admin/greatdoctor/send-now", methods=["POST"])
+@login_required
+def gd_send_now():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    try:
+        result = gd_service.send_daily_lesson(db, force=True)
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
+    return jsonify({"ok": True, **result, "stats": gd_service.get_stats(db)})
+
+
+@app.route("/api/admin/greatdoctor/settings", methods=["GET"])
+@login_required
+def gd_get_settings():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    return jsonify({"ok": True, "settings": gd_service.get_settings(db)})
+
+
+@app.route("/api/admin/greatdoctor/settings", methods=["PUT"])
+@login_required
+def gd_update_settings():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    to_email = (data.get("to_email") or "").strip()
+    if to_email and (not EMAIL_RE.match(to_email) or len(to_email) > 180):
+        return jsonify({"ok": False, "error": "Please enter a valid recipient email."}), 400
+    try:
+        settings = gd_service.save_settings(
+            db,
+            send_daily=data.get("send_daily", True),
+            send_hour=data.get("send_hour", 7),
+            send_minute=data.get("send_minute", 0),
+            to_email=to_email,
+        )
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "Invalid hour or minute value."}), 400
+    return jsonify({"ok": True, "settings": settings})
+
+
+@app.route("/api/admin/greatdoctor/topics", methods=["GET"])
+@login_required
+def gd_list_topics():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    return jsonify({"ok": True, "topics": gd_service.list_topics(db)})
+
+
+@app.route("/api/admin/greatdoctor/topics", methods=["POST"])
+@login_required
+def gd_add_topic():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    category = (data.get("category") or "").strip()
+    query = (data.get("query") or "").strip() or name
+    if not name or not category:
+        return jsonify({"ok": False, "error": "Name and category are required."}), 400
+    topic, err = gd_service.add_topic(db, name[:160], category[:80], query[:200])
+    if err:
+        return jsonify({"ok": False, "error": err}), 409
+    return jsonify({"ok": True, "topic": topic, "stats": gd_service.get_stats(db)}), 201
+
+
+@app.route("/api/admin/greatdoctor/topics/<topic_id>", methods=["PUT"])
+@login_required
+def gd_update_topic(topic_id):
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    category = (data.get("category") or "").strip()
+    query = (data.get("query") or "").strip() or name
+    if not name or not category:
+        return jsonify({"ok": False, "error": "Name and category are required."}), 400
+    ok, err = gd_service.update_topic(db, topic_id, name[:160], category[:80], query[:200])
+    if not ok:
+        return jsonify({"ok": False, "error": err}), 404
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/greatdoctor/topics/<topic_id>", methods=["DELETE"])
+@login_required
+def gd_delete_topic(topic_id):
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    ok, err = gd_service.delete_topic(db, topic_id)
+    if not ok:
+        return jsonify({"ok": False, "error": err}), 404
+    return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
+
+
+@app.route("/api/cron/greatdoctor", methods=["GET", "POST"])
+@app.route("/api/cron", methods=["GET", "POST"])
+def gd_cron_trigger():
+    """Fast daily digest cron endpoint (secured with CRON_SECRET)."""
+    expected_secret = os.environ.get("CRON_SECRET", "").strip()
+    supplied_secret = request.headers.get("X-Cron-Secret", "").strip()
+    if not supplied_secret:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            supplied_secret = auth_header[7:].strip()
+    if not expected_secret or not hmac.compare_digest(supplied_secret, expected_secret):
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    try:
+        if request.args.get("check_time") == "1":
+            s = gd_service.get_settings(db)
+            now_npt = datetime.now(gd_service.NEPAL_TZ)
+            if s["send_hour"] != now_npt.hour or s["send_minute"] != now_npt.minute:
+                return jsonify({
+                    "ok": True,
+                    "status": "skipped",
+                    "reason": "Not scheduled Nepal (Asia/Kathmandu) minute.",
+                    "npt_now": now_npt.strftime("%H:%M"),
+                    "scheduled_npt": f"{s['send_hour']:02d}:{s['send_minute']:02d}",
+                })
+        result = gd_service.send_daily_lesson(db, force=False)
+        return jsonify({"ok": True, **result})
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
 
 
 if __name__ == "__main__":

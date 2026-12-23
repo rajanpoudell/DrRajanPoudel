@@ -28,7 +28,7 @@ from pymongo import DESCENDING, MongoClient
 
 load_dotenv()
 
-from greatdoctor import calendar_np, ipos as gd_ipos, service as gd_service
+from greatdoctor import calendar_np, habits as gd_habits, ipos as gd_ipos, service as gd_service
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
 
@@ -1366,6 +1366,97 @@ def gd_cron_trigger():
         return jsonify({"ok": True, **result})
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 500
+
+
+# ==============================================================================
+# Habit Tracker Admin API & iPhone Scriptable Two-Way Sync Endpoint
+# ==============================================================================
+
+@app.route("/api/admin/habits", methods=["GET"])
+@login_required
+def admin_get_habits():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    habit = gd_habits.get_habit(db, include_token=True)
+    sync_url = f"{SITE_URL}/api/habits/sync"
+    return jsonify({"ok": True, "habit": habit, "syncUrl": sync_url})
+
+
+@app.route("/api/admin/habits/logs", methods=["POST"])
+@login_required
+def admin_add_habit_log():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    habit, err = gd_habits.add_log(db, data.get("timestamp"), note=data.get("note", ""))
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    return jsonify({"ok": True, "habit": habit}), 201
+
+
+@app.route("/api/admin/habits/logs/<log_id>", methods=["DELETE"])
+@login_required
+def admin_delete_habit_log(log_id):
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    habit, err = gd_habits.delete_log(db, log_id)
+    if err:
+        return jsonify({"ok": False, "error": err}), 404
+    return jsonify({"ok": True, "habit": habit})
+
+
+@app.route("/api/admin/habits/settings", methods=["PUT"])
+@login_required
+def admin_update_habit_settings():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    name = data.get("name") if "name" in data else None
+    baseline = data.get("startedAt") if "startedAt" in data else None
+    habit, err = gd_habits.update_settings(db, name=name, baseline_raw=baseline)
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    return jsonify({"ok": True, "habit": habit})
+
+
+@app.route("/api/admin/habits/rotate-token", methods=["POST"])
+@login_required
+def admin_rotate_habit_token():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    _tok, from_env = gd_habits.get_effective_sync_token(db)
+    if from_env:
+        return jsonify({
+            "ok": False,
+            "error": "HABIT_SYNC_KEY is managed via environment variables.",
+        }), 400
+    new_token = gd_habits.rotate_sync_token(db)
+    return jsonify({"ok": True, "syncToken": new_token})
+
+
+@app.route("/api/habits/sync", methods=["POST"])
+def api_habits_sync():
+    """Two-way sync endpoint for the iPhone XR Scriptable HabitTracker."""
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    token = request.headers.get("X-Habit-Token", "").strip()
+    if not token:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:].strip()
+    if not gd_habits.verify_sync_token(db, token):
+        return jsonify({"ok": False, "error": "Invalid or missing sync token."}), 401
+
+    payload = request.get_json(silent=True) or {}
+    merged = gd_habits.sync_from_device(db, payload)
+    return jsonify({"ok": True, "habit": merged})
 
 
 if __name__ == "__main__":

@@ -938,6 +938,125 @@
             .notif-body { padding: 0 16px 16px; }
         }
 
+        /* ===== Habits Tab ===== */
+        .habit-hero {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 26px;
+            margin-bottom: 22px;
+            border-radius: 20px;
+            border: 1px solid rgba(215, 255, 63, 0.28);
+            background:
+                radial-gradient(circle at 90% 10%, rgba(215, 255, 63, 0.14), transparent 22rem),
+                var(--bg-card);
+            backdrop-filter: blur(14px);
+        }
+        .habit-timer {
+            font-family: 'DM Mono', monospace;
+            font-size: clamp(1.9rem, 4vw, 2.9rem);
+            font-weight: 600;
+            color: var(--accent);
+            line-height: 1.1;
+            margin: 6px 0;
+        }
+        .habit-cal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .habit-cal-weekdays, .habit-cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 6px;
+            text-align: center;
+        }
+        .habit-cal-weekdays div {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            padding-bottom: 4px;
+            text-transform: uppercase;
+        }
+        .habit-day {
+            min-height: 46px;
+            border-radius: 11px;
+            border: 1px solid rgba(245, 244, 237, 0.08);
+            background: rgba(11, 11, 15, 0.65);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: 0.18s ease;
+        }
+        .habit-day:hover { border-color: rgba(215, 255, 63, 0.45); }
+        .habit-day.is-empty { background: transparent; border-color: transparent; cursor: default; pointer-events: none; }
+        .habit-day.is-today { color: var(--accent); font-weight: 700; border-color: rgba(215, 255, 63, 0.35); }
+        .habit-day.is-selected { outline: 2px solid var(--accent); background: rgba(215, 255, 63, 0.12); }
+        .habit-day-dots { display: inline-flex; align-items: center; gap: 3px; }
+        .habit-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--rose);
+        }
+        .habit-dot-count {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--rose);
+            line-height: 1;
+        }
+        .habit-milestone {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(11, 11, 15, 0.6);
+        }
+        .habit-milestone.is-done {
+            border-color: rgba(215, 255, 63, 0.38);
+            background: rgba(215, 255, 63, 0.06);
+        }
+        .habit-bar {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+        .habit-bar > span {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--accent-secondary), var(--accent));
+        }
+        .habit-sync-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .habit-sync-row input {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(11, 11, 15, 0.78);
+            color: var(--text-primary);
+            font-family: 'DM Mono', monospace;
+            font-size: 0.8rem;
+        }
+
         @media (max-width: 1180px) {
             .gd-stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
@@ -1009,6 +1128,10 @@
                 <button type="button" class="side-btn" data-tab="greatdoctor">
                     <i class="ri-stethoscope-line"></i>
                     <span class="nav-label">GreatDoctor</span>
+                </button>
+                <button type="button" class="side-btn" data-tab="habits">
+                    <i class="ri-fire-line"></i>
+                    <span class="nav-label">Habits</span>
                 </button>
                 <button type="button" class="side-btn" data-tab="notifications">
                     <i class="ri-notification-3-line"></i>
@@ -1436,7 +1559,148 @@
             </div>
         </section>
 
-        <!-- TAB 5: NOTIFICATIONS -->
+        <!-- TAB 5: HABITS (iPhone XR Scriptable Sync) -->
+        <section class="tab-panel" id="tab-habits">
+            <div class="habit-hero">
+                <div>
+                    <div class="greeting-eyebrow"><i class="ri-fire-line"></i> <span id="habitNameDisplay">Clean Streak</span></div>
+                    <div class="habit-timer" id="habitLiveTimer">0m 00s</div>
+                    <div class="greeting-sub" id="habitStartedText">Loading streak...</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px;">
+                    <span class="chip" id="habitLastSyncedChip">Not synced yet</span>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary btn-sm" id="habitQuickResetBtn">
+                            <i class="ri-restart-line"></i> Reset Now
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm" id="habitRefreshBtn">
+                            <i class="ri-refresh-line"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-row">
+                <div class="stat-box">
+                    <small>Today's Resets</small>
+                    <strong id="habitStatToday">0</strong>
+                </div>
+                <div class="stat-box">
+                    <small>Total Resets</small>
+                    <strong id="habitStatTotal">0</strong>
+                </div>
+                <div class="stat-box">
+                    <small>Longest Streak</small>
+                    <strong id="habitStatLongest" style="font-size:1.45rem;">0m</strong>
+                </div>
+                <div class="stat-box">
+                    <small>Average Streak</small>
+                    <strong id="habitStatAvg" style="font-size:1.45rem;">0m</strong>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <!-- Interactive Monthly Calendar -->
+                <div class="panel-card" style="margin-bottom:0;">
+                    <div class="habit-cal-head">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <button type="button" class="btn btn-outline btn-sm" id="habitPrevMonthBtn" aria-label="Previous month">‹</button>
+                            <strong id="habitMonthLabel" style="font-family:'Space Grotesk',sans-serif;font-size:1.05rem;">—</strong>
+                            <button type="button" class="btn btn-outline btn-sm" id="habitNextMonthBtn" aria-label="Next month">›</button>
+                        </div>
+                        <button type="button" class="btn btn-soft btn-sm" id="habitTodayBtn">Today</button>
+                    </div>
+                    <div class="habit-cal-weekdays">
+                        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                    </div>
+                    <div class="habit-cal-grid" id="habitCalGrid"></div>
+
+                    <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">
+                        <h3 style="font-family:'Space Grotesk',sans-serif;font-size:0.98rem;margin-bottom:10px;" id="habitSelectedDayHeading">Logs</h3>
+                        <div id="habitSelectedDayLogs" class="item-list"></div>
+                    </div>
+                </div>
+
+                <!-- Right column: Log Slip + Milestones -->
+                <div style="display:flex;flex-direction:column;gap:22px;">
+                    <div class="panel-card" style="margin-bottom:0;">
+                        <h2>Reset &amp; Log Slip</h2>
+                        <p class="panel-sub">Log a slip now or backdate it (e.g. yesterday or earlier today). All streak durations and the active timer recalculate automatically.</p>
+                        <form id="habitLogForm">
+                            <div class="fg">
+                                <label for="habitLogDateTime">Date &amp; Time</label>
+                                <input type="datetime-local" id="habitLogDateTime" required>
+                            </div>
+                            <div class="fg">
+                                <label for="habitLogNote">Note (optional)</label>
+                                <input type="text" id="habitLogNote" placeholder="Trigger or quick note...">
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="ri-add-circle-line"></i> Save Slip Log
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="panel-card" style="margin-bottom:0;">
+                        <h2>Milestones</h2>
+                        <p class="panel-sub">Matches your iPhone milestone notifications.</p>
+                        <div id="habitMilestonesList" class="item-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:22px;">
+                <!-- Settings & Habit Name -->
+                <div class="panel-card" style="margin-bottom:0;">
+                    <h2>Habit Settings</h2>
+                    <p class="panel-sub">Changes sync two-way with your iPhone Scriptable script.</p>
+                    <form id="habitSettingsForm">
+                        <div class="fg">
+                            <label for="habitNameInput">Habit Name</label>
+                            <input type="text" id="habitNameInput" placeholder="e.g., Clean Streak" maxlength="80" required>
+                        </div>
+                        <div class="fg">
+                            <label for="habitBaselineInput">Initial Start Date (used when no logs exist)</label>
+                            <input type="datetime-local" id="habitBaselineInput">
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="ri-save-line"></i> Save Settings
+                        </button>
+                    </form>
+                </div>
+
+                <!-- iPhone XR Sync Setup -->
+                <div class="panel-card" style="margin-bottom:0;">
+                    <h2>iPhone XR Scriptable Sync</h2>
+                    <p class="panel-sub">Copy these two values into <strong>Habit &amp; Sync Settings</strong> in Scriptable on your iPhone.</p>
+                    <div class="fg">
+                        <label for="habitSyncUrl">Sync URL</label>
+                        <div class="habit-sync-row">
+                            <input type="text" id="habitSyncUrl" readonly>
+                            <button type="button" class="btn btn-soft btn-sm" id="copyHabitUrlBtn">Copy</button>
+                        </div>
+                    </div>
+                    <div class="fg">
+                        <label for="habitSyncToken">Sync Token</label>
+                        <div class="habit-sync-row">
+                            <input type="password" id="habitSyncToken" readonly>
+                            <button type="button" class="btn btn-outline btn-sm" id="toggleHabitTokenBtn">Show</button>
+                            <button type="button" class="btn btn-soft btn-sm" id="copyHabitTokenBtn">Copy</button>
+                            <button type="button" class="btn btn-danger btn-sm" id="rotateHabitTokenBtn">Rotate</button>
+                        </div>
+                    </div>
+                    <small id="habitTokenHint" style="color:var(--text-muted);font-size:0.78rem;"></small>
+                </div>
+            </div>
+
+            <div class="panel-card" style="margin-top:22px;">
+                <h2>Recent History</h2>
+                <p class="panel-sub">All recorded slips sorted newest first.</p>
+                <div id="habitAllLogsList" class="item-list">Loading...</div>
+            </div>
+        </section>
+
+        <!-- TAB 6: NOTIFICATIONS -->
         <section class="tab-panel" id="tab-notifications">
             <div class="panel-card">
                 <div class="gd-toolbar">
@@ -1544,10 +1808,12 @@
             oncocare: 'OncoCare',
             contacts: 'Contact Responses',
             greatdoctor: 'GreatDoctor',
+            habits: 'Habits',
             notifications: 'Notifications'
         };
         const validTabs = Object.keys(pageTitles);
         let gdLoaded = false;
+        let habitsLoaded = false;
         let notifLoaded = false;
         let activeTab = 'overview';
         let activeGdSub = localStorage.getItem('admin_gd_subtab') || 'lessons';
@@ -1606,7 +1872,10 @@
                 }
             } else {
                 if (updateHash) history.replaceState(null, '', '#' + tab);
-                if (tab === 'notifications') {
+                if (tab === 'habits' && !habitsLoaded) {
+                    habitsLoaded = true;
+                    loadHabits();
+                } else if (tab === 'notifications') {
                     notifLoaded = true;
                     loadNotifications();
                 }
@@ -2734,6 +3003,344 @@
                 loadGdTopics();
             } catch (e) { showToast(e.message); }
         };
+
+        // ==================== HABITS (iPHONE XR SCRIPTABLE SYNC) ====================
+        let habitState = null;
+        let habitViewYear = new Date().getFullYear();
+        let habitViewMonth = new Date().getMonth();
+        let habitSelectedKey = localDateKey(new Date());
+
+        function localDateKey(d) {
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        function toLocalDatetimeInputValue(d) {
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function fmtDurLong(ms) {
+            const totalSec = Math.max(0, Math.floor(ms / 1000));
+            const days = Math.floor(totalSec / 86400);
+            const hrs = Math.floor((totalSec % 86400) / 3600);
+            const mins = Math.floor((totalSec % 3600) / 60);
+            const secs = totalSec % 60;
+            const pad = n => String(n).padStart(2, '0');
+            if (days > 0) return `${days}d ${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`;
+            if (hrs > 0) return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+            return `${mins}m ${pad(secs)}s`;
+        }
+
+        function fmtDurShort(ms) {
+            const totalMins = Math.max(0, Math.floor(ms / 60000));
+            const days = Math.floor(totalMins / 1440);
+            const hrs = Math.floor((totalMins % 1440) / 60);
+            const mins = totalMins % 60;
+            if (days > 0) return `${days}d ${hrs}h ${mins}m`;
+            if (hrs > 0) return `${hrs}h ${mins}m`;
+            return `${mins}m`;
+        }
+
+        function updateHabitLiveTimer() {
+            if (!habitState || !habitState.lastReset) return;
+            const lastMs = new Date(habitState.lastReset).getTime();
+            if (isNaN(lastMs)) return;
+            const elapsed = Math.max(0, Date.now() - lastMs);
+            const el = document.getElementById('habitLiveTimer');
+            if (el) el.textContent = fmtDurLong(elapsed);
+        }
+        setInterval(updateHabitLiveTimer, 1000);
+
+        function setDefaultHabitDateTime() {
+            const input = document.getElementById('habitLogDateTime');
+            if (!input) return;
+            const now = new Date();
+            const val = toLocalDatetimeInputValue(now);
+            input.max = val;
+            if (!input.value) input.value = val;
+        }
+
+        async function loadHabits() {
+            try {
+                const data = await api('/api/admin/habits');
+                habitState = data.habit;
+                const urlInput = document.getElementById('habitSyncUrl');
+                const tokInput = document.getElementById('habitSyncToken');
+                const hintEl = document.getElementById('habitTokenHint');
+                const rotBtn = document.getElementById('rotateHabitTokenBtn');
+                if (urlInput) urlInput.value = data.syncUrl || (window.location.origin + '/api/habits/sync');
+                if (tokInput && habitState.syncToken) tokInput.value = habitState.syncToken;
+                if (hintEl) {
+                    hintEl.textContent = habitState.syncTokenFromEnv
+                        ? 'Token is locked via HABIT_SYNC_KEY environment variable.'
+                        : 'Rotating invalidates the old token on your iPhone until updated.';
+                }
+                if (rotBtn) rotBtn.style.display = habitState.syncTokenFromEnv ? 'none' : 'inline-flex';
+                renderHabits();
+            } catch (err) {
+                const box = document.getElementById('habitAllLogsList');
+                if (box) box.innerHTML = `<p style="color:var(--rose);font-size:0.9rem;">${esc(err.message)}</p>`;
+            }
+        }
+
+        function renderHabits() {
+            if (!habitState) return;
+            setDefaultHabitDateTime();
+            const stats = habitState.stats || {};
+            document.getElementById('habitNameDisplay').textContent = habitState.name || 'Clean Streak';
+            document.getElementById('habitNameInput').value = habitState.name || 'Clean Streak';
+
+            const baselineEl = document.getElementById('habitBaselineInput');
+            if (baselineEl && habitState.startedAt) {
+                const bd = new Date(habitState.startedAt);
+                if (!isNaN(bd.getTime())) baselineEl.value = toLocalDatetimeInputValue(bd);
+            }
+
+            const lastResetDate = new Date(habitState.lastReset);
+            document.getElementById('habitStartedText').textContent = isNaN(lastResetDate.getTime())
+                ? 'Active streak'
+                : `Started: ${lastResetDate.toLocaleString()}`;
+
+            const syncChip = document.getElementById('habitLastSyncedChip');
+            if (syncChip) {
+                if (habitState.lastSyncedAt) {
+                    syncChip.textContent = `iPhone synced: ${fmtDateTime(habitState.lastSyncedAt)}`;
+                    syncChip.className = 'chip';
+                } else {
+                    syncChip.textContent = 'Waiting for first iPhone sync';
+                    syncChip.className = 'chip primary-star';
+                }
+            }
+
+            document.getElementById('habitStatToday').textContent = stats.todayCount ?? 0;
+            document.getElementById('habitStatTotal').textContent = stats.totalCount ?? 0;
+            document.getElementById('habitStatLongest').textContent = fmtDurShort(stats.longestStreakMs || 0);
+            document.getElementById('habitStatAvg').textContent = fmtDurShort(stats.avgStreakMs || 0);
+
+            updateHabitLiveTimer();
+            renderHabitMilestones(stats.milestones || []);
+            renderHabitCalendar();
+            renderHabitAllLogs();
+        }
+
+        function renderHabitMilestones(milestones) {
+            const box = document.getElementById('habitMilestonesList');
+            if (!box) return;
+            box.innerHTML = milestones.map(m => `
+                <div class="habit-milestone ${m.achieved ? 'is-done' : ''}">
+                    <div class="item-row-top">
+                        <strong>${esc(m.label)}</strong>
+                        <span class="chip ${m.achieved ? 'open-now' : ''}">${m.achieved ? 'Achieved' : (fmtDurShort(m.remainingMs) + ' left')}</span>
+                    </div>
+                    <div class="habit-bar"><span style="width:${Number(m.percent || 0)}%;"></span></div>
+                </div>`).join('');
+        }
+
+        function renderHabitCalendar() {
+            const grid = document.getElementById('habitCalGrid');
+            const labelEl = document.getElementById('habitMonthLabel');
+            if (!grid || !labelEl) return;
+
+            const history = habitState.history || [];
+            const byDay = {};
+            history.forEach(item => {
+                const d = new Date(item.timestamp);
+                if (isNaN(d.getTime())) return;
+                const k = localDateKey(d);
+                if (!byDay[k]) byDay[k] = [];
+                byDay[k].push(item);
+            });
+
+            labelEl.textContent = new Date(habitViewYear, habitViewMonth, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' });
+            const firstDay = new Date(habitViewYear, habitViewMonth, 1).getDay();
+            const daysInMonth = new Date(habitViewYear, habitViewMonth + 1, 0).getDate();
+            const todayKey = localDateKey(new Date());
+
+            const cells = [];
+            for (let i = 0; i < firstDay; i++) {
+                cells.push('<div class="habit-day is-empty"></div>');
+            }
+            for (let d = 1; d <= daysInMonth; d++) {
+                const k = `${habitViewYear}-${String(habitViewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const count = (byDay[k] || []).length;
+                const cls = ['habit-day'];
+                if (k === todayKey) cls.push('is-today');
+                if (k === habitSelectedKey) cls.push('is-selected');
+                const dots = count > 0
+                    ? `<span class="habit-day-dots"><span class="habit-dot"></span>${count > 1 ? `<span class="habit-dot-count">${count}</span>` : ''}</span>`
+                    : '';
+                cells.push(`<button type="button" class="${cls.join(' ')}" onclick="selectHabitDay('${k}')"><span>${d}</span>${dots}</button>`);
+            }
+            grid.innerHTML = cells.join('');
+
+            const heading = document.getElementById('habitSelectedDayHeading');
+            const dayBox = document.getElementById('habitSelectedDayLogs');
+            const dayLogs = (byDay[habitSelectedKey] || []).slice().reverse();
+            if (heading) heading.textContent = `${habitSelectedKey} — ${dayLogs.length} reset${dayLogs.length === 1 ? '' : 's'}`;
+            if (dayBox) {
+                if (!dayLogs.length) {
+                    dayBox.innerHTML = '<p style="color:var(--text-muted);font-size:0.86rem;">No resets logged on this day.</p>';
+                } else {
+                    dayBox.innerHTML = dayLogs.map(item => {
+                        const t = new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        return `
+                        <div class="item-row" style="padding:12px 14px;">
+                            <div class="item-row-top">
+                                <div>
+                                    <strong>${esc(t)}</strong>
+                                    <span class="chip" style="margin-left:8px;">Streak: ${esc(fmtDurShort(item.durationMs || 0))}</span>
+                                    ${item.note ? `<div style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">${esc(item.note)}</div>` : ''}
+                                </div>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="deleteHabitLog('${esc(item.id)}')">Delete</button>
+                            </div>
+                        </div>`;
+                    }).join('');
+                }
+            }
+        }
+
+        function renderHabitAllLogs() {
+            const box = document.getElementById('habitAllLogsList');
+            if (!box) return;
+            const history = (habitState.history || []).slice().reverse();
+            if (!history.length) {
+                box.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem;">No resets logged yet.</p>';
+                return;
+            }
+            box.innerHTML = history.map(item => {
+                const d = new Date(item.timestamp);
+                const when = isNaN(d.getTime()) ? item.timestamp : d.toLocaleString();
+                return `
+                <div class="item-row" style="padding:12px 14px;">
+                    <div class="item-row-top">
+                        <div>
+                            <strong>${esc(when)}</strong>
+                            <span class="chip" style="margin-left:8px;">Streak: ${esc(fmtDurShort(item.durationMs || 0))}</span>
+                            ${item.note ? `<div style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">${esc(item.note)}</div>` : ''}
+                        </div>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="deleteHabitLog('${esc(item.id)}')">Delete</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        window.selectHabitDay = function(key) {
+            habitSelectedKey = key;
+            renderHabitCalendar();
+        };
+
+        window.deleteHabitLog = async function(id) {
+            if (!confirm('Delete this slip log? Streak durations will recalculate automatically.')) return;
+            try {
+                const data = await api('/api/admin/habits/logs/' + encodeURIComponent(id), { method: 'DELETE' });
+                habitState = data.habit;
+                renderHabits();
+                showToast('Log deleted & streaks recalculated.');
+            } catch (err) { showToast(err.message); }
+        };
+
+        document.getElementById('habitPrevMonthBtn')?.addEventListener('click', () => {
+            habitViewMonth -= 1;
+            if (habitViewMonth < 0) { habitViewMonth = 11; habitViewYear -= 1; }
+            renderHabitCalendar();
+        });
+        document.getElementById('habitNextMonthBtn')?.addEventListener('click', () => {
+            habitViewMonth += 1;
+            if (habitViewMonth > 11) { habitViewMonth = 0; habitViewYear += 1; }
+            renderHabitCalendar();
+        });
+        document.getElementById('habitTodayBtn')?.addEventListener('click', () => {
+            const now = new Date();
+            habitViewYear = now.getFullYear();
+            habitViewMonth = now.getMonth();
+            habitSelectedKey = localDateKey(now);
+            renderHabitCalendar();
+        });
+        document.getElementById('habitRefreshBtn')?.addEventListener('click', async () => {
+            await loadHabits();
+            showToast('Habits refreshed.');
+        });
+        document.getElementById('habitQuickResetBtn')?.addEventListener('click', async () => {
+            if (!confirm('Reset timer and log a slip right now?')) return;
+            try {
+                const data = await api('/api/admin/habits/logs', {
+                    method: 'POST',
+                    body: JSON.stringify({ timestamp: new Date().toISOString(), note: '' })
+                });
+                habitState = data.habit;
+                habitSelectedKey = localDateKey(new Date());
+                renderHabits();
+                showToast('Timer reset & logged.');
+            } catch (err) { showToast(err.message); }
+        });
+
+        document.getElementById('habitLogForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rawVal = document.getElementById('habitLogDateTime').value;
+            const note = document.getElementById('habitLogNote').value.trim();
+            if (!rawVal) return;
+            const picked = new Date(rawVal);
+            if (isNaN(picked.getTime())) { showToast('Invalid date/time.'); return; }
+            if (picked.getTime() > Date.now() + 60000) { showToast('Cannot log in the future.'); return; }
+            try {
+                const data = await api('/api/admin/habits/logs', {
+                    method: 'POST',
+                    body: JSON.stringify({ timestamp: picked.toISOString(), note })
+                });
+                habitState = data.habit;
+                habitViewYear = picked.getFullYear();
+                habitViewMonth = picked.getMonth();
+                habitSelectedKey = localDateKey(picked);
+                document.getElementById('habitLogNote').value = '';
+                document.getElementById('habitLogDateTime').value = toLocalDatetimeInputValue(new Date());
+                renderHabits();
+                showToast('Log saved & streaks recalculated.');
+            } catch (err) { showToast(err.message); }
+        });
+
+        document.getElementById('habitSettingsForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('habitNameInput').value.trim();
+            const baselineRaw = document.getElementById('habitBaselineInput').value;
+            const payload = { name };
+            if (baselineRaw) {
+                const bd = new Date(baselineRaw);
+                if (!isNaN(bd.getTime())) payload.startedAt = bd.toISOString();
+            }
+            try {
+                const data = await api('/api/admin/habits/settings', {
+                    method: 'PUT',
+                    body: JSON.stringify(payload)
+                });
+                habitState = data.habit;
+                renderHabits();
+                showToast('Habit settings saved.');
+            } catch (err) { showToast(err.message); }
+        });
+
+        document.getElementById('copyHabitUrlBtn')?.addEventListener('click', async () => {
+            const val = document.getElementById('habitSyncUrl').value;
+            try { await navigator.clipboard.writeText(val); showToast('Sync URL copied!'); } catch (e) { showToast('Copy failed.'); }
+        });
+        document.getElementById('copyHabitTokenBtn')?.addEventListener('click', async () => {
+            const val = document.getElementById('habitSyncToken').value;
+            try { await navigator.clipboard.writeText(val); showToast('Sync Token copied!'); } catch (e) { showToast('Copy failed.'); }
+        });
+        document.getElementById('toggleHabitTokenBtn')?.addEventListener('click', () => {
+            const input = document.getElementById('habitSyncToken');
+            const btn = document.getElementById('toggleHabitTokenBtn');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.textContent = show ? 'Hide' : 'Show';
+        });
+        document.getElementById('rotateHabitTokenBtn')?.addEventListener('click', async () => {
+            if (!confirm('Generate a new sync token? You will need to update it on your iPhone.')) return;
+            try {
+                const data = await api('/api/admin/habits/rotate-token', { method: 'POST' });
+                document.getElementById('habitSyncToken').value = data.syncToken;
+                showToast('New sync token generated.');
+            } catch (err) { showToast(err.message); }
+        });
     })();
     </script>
 </body>

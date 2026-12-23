@@ -3,6 +3,7 @@ import hmac
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import wraps
 from urllib.parse import urlparse
@@ -27,7 +28,7 @@ from pymongo import DESCENDING, MongoClient
 
 load_dotenv()
 
-from greatdoctor import service as gd_service
+from greatdoctor import calendar_np, ipos as gd_ipos, service as gd_service
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
 
@@ -58,8 +59,50 @@ _mongo_client = None
 _cache = {
     "article_count": {"value": 0, "expires": 0.0, "connected": False},
     "oncocare": {"value": None, "expires": 0.0},
+    "ipos": {"value": [], "expires": 0.0},
 }
 PUBLIC_CACHE_TTL = 300  # 5 minutes
+IPO_CACHE_TTL = 300  # 5 minutes
+
+
+def get_cached_ipos(force_refresh: bool = False):
+    """Return cached upcoming/open Nepal IPOs enriched with Nepal-date status."""
+    now = time.monotonic()
+    entry = _cache["ipos"]
+    if not force_refresh and entry["value"] and now < entry["expires"]:
+        return entry["value"]
+
+    today_npt = datetime.now(gd_service.NEPAL_TZ).date()
+    today_iso = today_npt.isoformat()
+    raw_ipos = gd_ipos.get_upcoming_ipos() or []
+    enriched = []
+    for item in raw_ipos:
+        opening = (item.get("opening_date") or "").strip()
+        closing = (item.get("closing_date") or "").strip()
+        if closing and closing < today_iso:
+            continue
+        is_open = bool(opening and closing and opening <= today_iso <= closing)
+        status = "Open" if is_open else (item.get("status") or "Upcoming")
+        days_label = item.get("countdown") or ""
+        try:
+            if is_open and closing:
+                days_left = (datetime.fromisoformat(closing).date() - today_npt).days
+                days_label = "Closes today" if days_left == 0 else f"Closes in {days_left}d"
+            elif opening:
+                days_left = (datetime.fromisoformat(opening).date() - today_npt).days
+                days_label = "Opens today" if days_left == 0 else f"Opens in {days_left}d"
+        except ValueError:
+            pass
+        enriched.append({
+            **item,
+            "status": status,
+            "is_open": is_open,
+            "days_label": days_label,
+        })
+
+    ttl = IPO_CACHE_TTL if enriched else 60
+    entry.update({"value": enriched, "expires": now + ttl})
+    return enriched
 
 
 def invalidate_public_cache():
@@ -575,6 +618,16 @@ def admin_overview():
     total_articles = db.oncocare_articles.count_documents({})
     total_treatments = db.oncocare_treatments.count_documents({})
 
+    unread_greatdoctor = 0
+    try:
+        gd_db, _ = get_gd_db()
+        if gd_db is not None:
+            unread_greatdoctor = gd_db.user_lesson_status.count_documents(
+                {"deleted": {"$ne": True}, "read": {"$ne": True}}
+            )
+    except Exception:
+        unread_greatdoctor = 0
+
     recent_contacts = [
         serialize_doc(doc)
         for doc in db.contacts.find().sort("created_at", DESCENDING).limit(5)
@@ -596,6 +649,8 @@ def admin_overview():
             "stats": {
                 "total_contacts": total_contacts,
                 "unread_contacts": unread_contacts,
+                "unread_greatdoctor": unread_greatdoctor,
+                "unread_notifications": unread_contacts + unread_greatdoctor,
                 "total_articles": total_articles,
                 "total_treatments": total_treatments,
             },
@@ -604,6 +659,160 @@ def admin_overview():
             "primary_treatment": serialize_doc(primary_treatment) if primary_treatment else None,
         }
     )
+
+
+@app.route("/api/admin/dashboard-widgets", methods=["GET"])
+@login_required
+def admin_dashboard_widgets():
+    """Return Nepali calendar/date (Hamro Patro) + English date and upcoming Nepal IPOs."""
+    force_refresh = request.args.get("refresh") == "1"
+    cal_data = None
+    ipo_list = []
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_cal = pool.submit(calendar_np.get_today_nepali_date, force_refresh)
+        f_ipo = pool.submit(get_cached_ipos, force_refresh)
+        try:
+            cal_data = f_cal.result(timeout=8)
+        except Exception:
+            now_npt = datetime.now(gd_service.NEPAL_TZ)
+            cal_data = {
+                "english_date": now_npt.strftime("%A, %B %d, %Y"),
+                "english_short": now_npt.strftime("%b %d, %Y"),
+                "english_iso": now_npt.strftime("%Y-%m-%d"),
+                "npt_time": now_npt.strftime("%I:%M %p"),
+                "nepali_date_np": "",
+                "nepali_date_en": "",
+                "weekday_np": "",
+                "weekday_en": now_npt.strftime("%A"),
+                "tithi": "",
+                "event_np": "",
+                "event_en": "",
+                "is_holiday": False,
+                "source_url": calendar_np.HAMRO_PATRO_URL,
+                "widget_url": calendar_np.HAMRO_PATRO_WIDGET_URL,
+                "fetched_from_hamropatro": False,
+            }
+        try:
+            ipo_list = f_ipo.result(timeout=10)
+        except Exception:
+            ipo_list = []
+
+    return jsonify(
+        {
+            "ok": True,
+            "calendar": cal_data,
+            "ipos": ipo_list,
+            "ipo_source_url": gd_ipos.IPOS_URL,
+        }
+    )
+
+
+@app.route("/api/admin/notifications", methods=["GET"])
+@login_required
+def admin_list_notifications():
+    """Unified notifications feed: contact messages + GreatDoctor daily lessons."""
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    items = []
+    unread_contacts = 0
+    unread_greatdoctor = 0
+
+    # 1. Contact messages
+    contact_docs = list(db.contacts.find().sort("created_at", DESCENDING).limit(60))
+    unread_contacts = db.contacts.count_documents({"status": "unread"})
+    for doc in contact_docs:
+        c = serialize_doc(doc)
+        status = c.get("status", "unread")
+        msg = (c.get("message") or "").strip()
+        preview = (msg[:140] + "…") if len(msg) > 140 else msg
+        items.append({
+            "id": c["id"],
+            "type": "contact",
+            "title": c.get("name") or "New Message",
+            "subtitle": c.get("topic") or "General Inquiry",
+            "preview": preview,
+            "message": msg,
+            "email": c.get("email") or "",
+            "topic": c.get("topic") or "General Inquiry",
+            "article_ref": c.get("article_ref") or "",
+            "status": status,
+            "is_read": status != "unread",
+            "created_at": c.get("created_at") or "",
+        })
+
+    # 2. GreatDoctor lessons
+    try:
+        gd_db, _ = get_gd_db()
+        if gd_db is not None:
+            gd_lessons = gd_service.list_lessons(gd_db)[:60]
+            unread_greatdoctor = gd_db.user_lesson_status.count_documents(
+                {"deleted": {"$ne": True}, "read": {"$ne": True}}
+            )
+            for l in gd_lessons:
+                video_title = (l.get("video_info") or {}).get("title") or ""
+                wiki_summary = (l.get("wiki_info") or {}).get("summary") or ""
+                preview_src = wiki_summary or video_title or f"Daily {l.get('category', 'Medical')} lesson delivered."
+                preview = (preview_src[:140] + "…") if len(preview_src) > 140 else preview_src
+                items.append({
+                    "id": l["id"],
+                    "type": "greatdoctor",
+                    "title": l.get("name") or "GreatDoctor Lesson",
+                    "subtitle": l.get("category") or "Medicine",
+                    "preview": preview,
+                    "message": wiki_summary or preview_src,
+                    "video_url": safe_url((l.get("video_info") or {}).get("url") or ""),
+                    "video_title": video_title,
+                    "status": "read" if l.get("read") else "unread",
+                    "is_read": bool(l.get("read")),
+                    "created_at": l.get("sent_at") or "",
+                })
+    except Exception:
+        pass
+
+    items.sort(key=lambda x: x.get("created_at") or "", reverse=True)
+
+    return jsonify({
+        "ok": True,
+        "notifications": items,
+        "unread_count": unread_contacts + unread_greatdoctor,
+        "unread_contacts": unread_contacts,
+        "unread_greatdoctor": unread_greatdoctor,
+    })
+
+
+@app.route("/api/admin/notifications/read-all", methods=["POST"])
+@login_required
+def admin_notifications_read_all():
+    """Mark all unread contact messages and GreatDoctor lessons as read."""
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    now = datetime.now(timezone.utc)
+    c_res = db.contacts.update_many(
+        {"status": "unread"},
+        {"$set": {"status": "read", "updated_at": now}},
+    )
+
+    gd_updated = 0
+    try:
+        gd_db, _ = get_gd_db()
+        if gd_db is not None:
+            gd_updated = gd_service.mark_all_read(gd_db)
+    except Exception:
+        gd_updated = 0
+
+    return jsonify({
+        "ok": True,
+        "contacts_updated": c_res.modified_count,
+        "greatdoctor_updated": gd_updated,
+        "unread_count": 0,
+        "unread_contacts": 0,
+        "unread_greatdoctor": 0,
+    })
 
 
 # --- Contact Responses CRUD ---

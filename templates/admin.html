@@ -594,6 +594,350 @@
         }
         .gd-close-btn:hover { border-color: var(--accent); color: var(--accent); }
 
+        /* ===== Greeting, Calendar, IPOs & Notifications ===== */
+        .side-btn { position: relative; }
+        .nav-badge {
+            margin-left: auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 7px;
+            border-radius: 999px;
+            background: var(--rose);
+            color: #fff;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        body.sidebar-compact .nav-badge {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 4px;
+            font-size: 0.6rem;
+        }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .topbar-bell-btn {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.05rem;
+            transition: 0.2s ease;
+        }
+        .topbar-bell-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        .topbar-bell-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: var(--rose);
+            color: #fff;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.62rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .greeting-card {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 24px 26px;
+            margin-bottom: 22px;
+            border-radius: 20px;
+            border: 1px solid rgba(215, 255, 63, 0.28);
+            background:
+                radial-gradient(circle at 92% 18%, rgba(215, 255, 63, 0.14), transparent 22rem),
+                radial-gradient(circle at 12% 110%, rgba(178, 140, 255, 0.14), transparent 20rem),
+                var(--bg-card);
+            backdrop-filter: blur(14px);
+        }
+        .greeting-eyebrow {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.72rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .greeting-card h2 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(1.35rem, 2.8vw, 1.95rem);
+            font-weight: 700;
+            line-height: 1.15;
+            margin-bottom: 6px;
+        }
+        .greeting-card h2 span { color: var(--accent); }
+        .greeting-sub {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        .greeting-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+        }
+        .npt-clock {
+            font-family: 'DM Mono', monospace;
+            font-size: 1.15rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            padding: 7px 14px;
+            border-radius: 12px;
+            background: rgba(11, 11, 15, 0.72);
+            border: 1px solid var(--border);
+            letter-spacing: 0.04em;
+        }
+        .npt-clock small {
+            font-size: 0.68rem;
+            color: var(--accent);
+            margin-left: 6px;
+        }
+
+        .date-pair {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .date-tile {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            background: rgba(11, 11, 15, 0.68);
+        }
+        .date-tile.is-bs {
+            border-color: rgba(215, 255, 63, 0.28);
+            background: rgba(215, 255, 63, 0.05);
+        }
+        .date-tile-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.66rem;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+        .date-tile.is-bs .date-tile-label { color: var(--accent); }
+        .date-tile-main {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.25;
+        }
+        .date-tile-sub {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        .patro-event-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .hamro-embed-wrap {
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: #fff;
+        }
+        .hamro-embed-wrap iframe {
+            display: block;
+            width: 100%;
+            height: 440px;
+            border: 0;
+        }
+        .hamro-embed-wrap.is-collapsed { display: none; }
+
+        .panel-head-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .panel-head-row h2 { margin-bottom: 2px; }
+        .panel-head-row .panel-sub { margin-bottom: 0; }
+
+        .ipo-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 540px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .ipo-item {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            background: rgba(11, 11, 15, 0.62);
+            transition: border-color 0.2s ease;
+        }
+        .ipo-item:hover { border-color: rgba(215, 255, 63, 0.35); }
+        .ipo-item.is-open { border-left: 3px solid var(--accent); }
+        .ipo-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+            font-size: 0.79rem;
+            color: var(--text-secondary);
+        }
+        .ipo-meta i { color: var(--accent); margin-right: 3px; }
+        .chip.open-now {
+            background: rgba(215, 255, 63, 0.2);
+            color: var(--accent);
+        }
+
+        /* Notifications tab */
+        .notif-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .notif-card {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: rgba(11, 11, 15, 0.62);
+            overflow: hidden;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+        .notif-card.is-unread {
+            border-left: 3px solid var(--accent);
+            background: rgba(215, 255, 63, 0.045);
+        }
+        .notif-trigger {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            text-align: left;
+            padding: 16px;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .notif-trigger:hover { background: rgba(255, 255, 255, 0.025); }
+        .notif-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            font-size: 1.1rem;
+            background: rgba(178, 140, 255, 0.14);
+            color: var(--accent-secondary);
+        }
+        .notif-card.is-contact .notif-icon {
+            background: rgba(215, 255, 63, 0.14);
+            color: var(--accent);
+        }
+        .notif-main { flex: 1; min-width: 0; }
+        .notif-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .notif-title-wrap {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            min-width: 0;
+        }
+        .notif-unread-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+            flex-shrink: 0;
+        }
+        .notif-time {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        .notif-preview {
+            margin-top: 6px;
+            font-size: 0.87rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        .notif-body {
+            display: none;
+            padding: 0 16px 16px 68px;
+            border-top: 1px solid rgba(245, 244, 237, 0.08);
+        }
+        .notif-card.is-open .notif-body { display: block; }
+        .notif-full-msg {
+            margin-top: 12px;
+            font-size: 0.92rem;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+            line-height: 1.65;
+        }
+        .notif-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+        @media (max-width: 640px) {
+            .date-pair { grid-template-columns: 1fr; }
+            .greeting-meta { align-items: flex-start; }
+            .notif-body { padding: 0 16px 16px; }
+        }
+
         @media (max-width: 1180px) {
             .gd-stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
@@ -666,6 +1010,11 @@
                     <i class="ri-stethoscope-line"></i>
                     <span class="nav-label">GreatDoctor</span>
                 </button>
+                <button type="button" class="side-btn" data-tab="notifications">
+                    <i class="ri-notification-3-line"></i>
+                    <span class="nav-label">Notifications</span>
+                    <span class="nav-badge" id="notifNavBadge" style="display:none;">0</span>
+                </button>
             </nav>
         </div>
 
@@ -686,9 +1035,15 @@
                 </button>
                 <h1 id="pageTitle">Overview</h1>
             </div>
-            <div class="db-pill">
-                <span class="db-dot {% if not db_connected %}is-off{% endif %}"></span>
-                <span>{% if db_connected %}MongoDB Atlas Connected{% else %}MongoDB Not Connected{% endif %}</span>
+            <div class="topbar-right">
+                <button type="button" class="topbar-bell-btn" id="topbarBellBtn" title="Notifications" aria-label="Open notifications">
+                    <i class="ri-notification-3-line"></i>
+                    <span class="topbar-bell-badge" id="topbarBellBadge" style="display:none;">0</span>
+                </button>
+                <div class="db-pill">
+                    <span class="db-dot {% if not db_connected %}is-off{% endif %}"></span>
+                    <span>{% if db_connected %}MongoDB Atlas Connected{% else %}MongoDB Not Connected{% endif %}</span>
+                </div>
             </div>
         </div>
 
@@ -703,6 +1058,26 @@
 
         <!-- TAB 1: OVERVIEW -->
         <section class="tab-panel is-active" id="tab-overview">
+            <!-- Greeting Banner -->
+            <div class="greeting-card">
+                <div>
+                    <div class="greeting-eyebrow"><i class="ri-sparkling-line"></i> Admin Workspace</div>
+                    <h2 id="greetingTitle">Welcome back, <span>Dr. Rajan Poudel</span></h2>
+                    <p class="greeting-sub" id="greetingSubtitle">Here is your daily overview of OncoCare, messages, Nepali calendar, and upcoming IPOs.</p>
+                </div>
+                <div class="greeting-meta">
+                    <div class="npt-clock" id="nptLiveClock">--:--:-- <small>NPT</small></div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-soft btn-sm" id="overviewNotifJumpBtn">
+                            <i class="ri-notification-3-line"></i> <span id="overviewUnreadText">Notifications</span>
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm" id="refreshWidgetsBtn" title="Refresh Calendar & IPOs">
+                            <i class="ri-refresh-line"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div class="stats-row">
                 <div class="stat-box">
                     <small>Unread Messages</small>
@@ -722,7 +1097,70 @@
                 </div>
             </div>
 
+            <!-- Nepali Calendar (Hamro Patro) + English Date & Upcoming IPOs -->
             <div class="grid-2">
+                <div class="panel-card" style="margin-bottom:0;">
+                    <div class="panel-head-row">
+                        <div>
+                            <h2>Nepali Calendar &amp; Date</h2>
+                            <p class="panel-sub">Bikram Sambat (Hamro Patro) &amp; English (AD) date.</p>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-outline btn-sm" id="toggleHamroCalBtn">
+                                <i class="ri-calendar-line"></i> Hide Calendar
+                            </button>
+                            <a href="https://www.hamropatro.com/" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm">
+                                Hamro Patro <i class="ri-external-link-line"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="date-pair">
+                        <div class="date-tile is-bs">
+                            <div class="date-tile-label">
+                                <span>Nepali Date (BS)</span>
+                                <span id="calWeekdayNp">—</span>
+                            </div>
+                            <div class="date-tile-main" id="calNepaliMain">Loading...</div>
+                            <div class="date-tile-sub" id="calNepaliSub">Fetching from Hamro Patro</div>
+                        </div>
+                        <div class="date-tile">
+                            <div class="date-tile-label">
+                                <span>English Date (AD)</span>
+                                <span id="calWeekdayEn">—</span>
+                            </div>
+                            <div class="date-tile-main" id="calEnglishMain">Loading...</div>
+                            <div class="date-tile-sub" id="calEnglishSub">Asia/Kathmandu (UTC+5:45)</div>
+                        </div>
+                    </div>
+
+                    <div class="patro-event-row" id="calEventRow" style="display:none;"></div>
+
+                    <div class="hamro-embed-wrap" id="hamroEmbedWrap">
+                        <iframe
+                            src="https://www.hamropatro.com/widgets/calender-medium.php"
+                            title="Hamro Patro Nepali Calendar"
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade"
+                        ></iframe>
+                    </div>
+                </div>
+
+                <div class="panel-card" style="margin-bottom:0;">
+                    <div class="panel-head-row">
+                        <div>
+                            <h2>Upcoming IPOs <span class="chip" id="ipoCountChip" style="margin-left:6px;">0</span></h2>
+                            <p class="panel-sub">Open and upcoming Nepal IPOs &amp; public issues.</p>
+                        </div>
+                        <a href="https://hamroshare.com.np/investment/upcoming-ipos" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm">
+                            HamroShare <i class="ri-external-link-line"></i>
+                        </a>
+                    </div>
+                    <div id="overviewIposList" class="ipo-list">Loading upcoming IPOs...</div>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:22px;">
                 <div class="panel-card">
                     <h2>Most Effective Treatment Spotlight</h2>
                     <p class="panel-sub">Featured at the top of OncoCare.</p>
@@ -997,6 +1435,35 @@
                 </div>
             </div>
         </section>
+
+        <!-- TAB 5: NOTIFICATIONS -->
+        <section class="tab-panel" id="tab-notifications">
+            <div class="panel-card">
+                <div class="gd-toolbar">
+                    <div>
+                        <h2 style="font-family:'Space Grotesk',sans-serif;font-size:1.3rem;">Notifications <span class="chip unread" id="notifSummaryChip" style="margin-left:6px;display:none;">0 unread</span></h2>
+                        <p class="panel-sub" style="margin:2px 0 0;">New contact messages and GreatDoctor lesson alerts. Opening an unread item marks it as read automatically.</p>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary btn-sm" id="notifReadAllBtn">
+                            <i class="ri-check-double-line"></i> Read All
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm" id="notifRefreshBtn">
+                            <i class="ri-refresh-line"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;" id="notifFilterRow">
+                    <button type="button" class="btn btn-soft btn-sm" data-notif-filter="all">All</button>
+                    <button type="button" class="btn btn-outline btn-sm" data-notif-filter="unread">Unread</button>
+                    <button type="button" class="btn btn-outline btn-sm" data-notif-filter="contact">Messages</button>
+                    <button type="button" class="btn btn-outline btn-sm" data-notif-filter="greatdoctor">GreatDoctor</button>
+                </div>
+
+                <div id="notificationsList" class="notif-list">Loading notifications...</div>
+            </div>
+        </section>
     </main>
 
     <!-- GreatDoctor Lesson Detail Modal -->
@@ -1072,23 +1539,155 @@
         });
         overlay?.addEventListener('click', closeMobileSidebar);
 
-        const pageTitles = { overview: 'Overview', oncocare: 'OncoCare', contacts: 'Contact Responses', greatdoctor: 'GreatDoctor' };
+        const pageTitles = {
+            overview: 'Overview',
+            oncocare: 'OncoCare',
+            contacts: 'Contact Responses',
+            greatdoctor: 'GreatDoctor',
+            notifications: 'Notifications'
+        };
+        const validTabs = Object.keys(pageTitles);
         let gdLoaded = false;
-        document.querySelectorAll('.side-btn[data-tab]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const tab = btn.dataset.tab;
-                document.querySelectorAll('.side-btn[data-tab]').forEach(b => b.classList.remove('is-active'));
-                btn.classList.add('is-active');
-                document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('is-active'));
-                document.getElementById('tab-' + tab).classList.add('is-active');
-                document.getElementById('pageTitle').textContent = pageTitles[tab] || 'Dashboard';
-                closeMobileSidebar();
-                if (tab === 'greatdoctor' && !gdLoaded) {
+        let notifLoaded = false;
+        let activeTab = 'overview';
+        let activeGdSub = localStorage.getItem('admin_gd_subtab') || 'lessons';
+        if (!['lessons', 'bin', 'settings'].includes(activeGdSub)) activeGdSub = 'lessons';
+
+        function parseRouteHash() {
+            const raw = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
+            if (!raw) return null;
+            const parts = raw.split('/').filter(Boolean);
+            const tab = parts[0];
+            if (!validTabs.includes(tab)) return null;
+            const sub = parts[1];
+            return { tab, sub: (tab === 'greatdoctor' && ['lessons', 'bin', 'settings'].includes(sub)) ? sub : null };
+        }
+
+        function setGdSubTab(sub, updateHash = true) {
+            if (!['lessons', 'bin', 'settings'].includes(sub)) sub = 'lessons';
+            activeGdSub = sub;
+            localStorage.setItem('admin_gd_subtab', sub);
+            document.querySelectorAll('.gd-subbtn').forEach(b => {
+                b.classList.toggle('is-active', b.dataset.gdSub === sub);
+            });
+            document.querySelectorAll('.gd-subpanel').forEach(p => {
+                p.classList.toggle('is-active', p.id === 'gd-sub-' + sub);
+            });
+            if (updateHash && activeTab === 'greatdoctor') {
+                history.replaceState(null, '', '#greatdoctor/' + sub);
+            }
+            if (gdLoaded) {
+                if (sub === 'bin') loadGdBin();
+                if (sub === 'settings') { loadGdSettings(); loadGdTopics(); }
+            }
+        }
+
+        function setActiveTab(tab, opts = {}) {
+            const { updateHash = true, gdSub = null } = opts;
+            if (!validTabs.includes(tab)) tab = 'overview';
+            activeTab = tab;
+            localStorage.setItem('admin_active_tab', tab);
+
+            document.querySelectorAll('.side-btn[data-tab]').forEach(b => {
+                b.classList.toggle('is-active', b.dataset.tab === tab);
+            });
+            document.querySelectorAll('.tab-panel').forEach(p => {
+                p.classList.toggle('is-active', p.id === 'tab-' + tab);
+            });
+            document.getElementById('pageTitle').textContent = pageTitles[tab] || 'Dashboard';
+            closeMobileSidebar();
+
+            if (tab === 'greatdoctor') {
+                setGdSubTab(gdSub || activeGdSub, false);
+                if (updateHash) history.replaceState(null, '', '#greatdoctor/' + activeGdSub);
+                if (!gdLoaded) {
                     gdLoaded = true;
                     loadGreatDoctorAll();
                 }
-            });
+            } else {
+                if (updateHash) history.replaceState(null, '', '#' + tab);
+                if (tab === 'notifications') {
+                    notifLoaded = true;
+                    loadNotifications();
+                }
+            }
+        }
+
+        document.querySelectorAll('.side-btn[data-tab]').forEach(btn => {
+            btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
         });
+
+        document.getElementById('topbarBellBtn')?.addEventListener('click', () => setActiveTab('notifications'));
+        document.getElementById('overviewNotifJumpBtn')?.addEventListener('click', () => setActiveTab('notifications'));
+
+        window.addEventListener('hashchange', () => {
+            const route = parseRouteHash();
+            if (route) setActiveTab(route.tab, { updateHash: false, gdSub: route.sub });
+        });
+
+        // ===== Live Nepal Greeting & Clock =====
+        function updateGreetingAndClock() {
+            const now = new Date();
+            let hour = now.getHours();
+            let timeText = '';
+            let engText = '';
+            let engWeekday = '';
+            try {
+                const hFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kathmandu', hour: 'numeric', hour12: false });
+                hour = parseInt(hFmt.format(now), 10) % 24;
+                timeText = new Intl.DateTimeFormat('en-US', {
+                    timeZone: 'Asia/Kathmandu',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+                }).format(now);
+                engText = new Intl.DateTimeFormat('en-US', {
+                    timeZone: 'Asia/Kathmandu',
+                    month: 'short', day: 'numeric', year: 'numeric'
+                }).format(now);
+                engWeekday = new Intl.DateTimeFormat('en-US', {
+                    timeZone: 'Asia/Kathmandu', weekday: 'long'
+                }).format(now);
+            } catch (e) {
+                timeText = now.toLocaleTimeString();
+                engText = now.toDateString();
+                engWeekday = '';
+            }
+            const salute = hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening');
+            const greetEl = document.getElementById('greetingTitle');
+            if (greetEl) greetEl.innerHTML = `${salute}, <span>Dr. Rajan Poudel</span>`;
+            const clockEl = document.getElementById('nptLiveClock');
+            if (clockEl) clockEl.innerHTML = `${esc(timeText)} <small>NPT</small>`;
+            const engMainEl = document.getElementById('calEnglishMain');
+            if (engMainEl && engMainEl.dataset.serverSet !== '1') engMainEl.textContent = engText;
+            const engWkEl = document.getElementById('calWeekdayEn');
+            if (engWkEl && engWkEl.dataset.serverSet !== '1') engWkEl.textContent = engWeekday;
+        }
+        updateGreetingAndClock();
+        setInterval(updateGreetingAndClock, 1000);
+
+        // ===== Notification Badge Helper =====
+        function updateNotifBadges(count) {
+            const n = Math.max(0, Number(count) || 0);
+            const label = n > 99 ? '99+' : String(n);
+            const navBadge = document.getElementById('notifNavBadge');
+            const bellBadge = document.getElementById('topbarBellBadge');
+            const ovText = document.getElementById('overviewUnreadText');
+            const summaryChip = document.getElementById('notifSummaryChip');
+            if (navBadge) {
+                navBadge.textContent = label;
+                navBadge.style.display = n > 0 ? 'inline-flex' : 'none';
+            }
+            if (bellBadge) {
+                bellBadge.textContent = label;
+                bellBadge.style.display = n > 0 ? 'inline-flex' : 'none';
+            }
+            if (ovText) {
+                ovText.textContent = n > 0 ? `${n} Unread` : 'Notifications';
+            }
+            if (summaryChip) {
+                summaryChip.textContent = `${n} unread`;
+                summaryChip.style.display = n > 0 ? 'inline-block' : 'none';
+            }
+        }
 
         async function api(url, opts = {}) {
             const res = await fetch(url, {
@@ -1109,6 +1708,25 @@
                 document.getElementById('statContacts').textContent = data.stats.total_contacts;
                 document.getElementById('statArticles').textContent = data.stats.total_articles;
                 document.getElementById('statTreatments').textContent = data.stats.total_treatments;
+
+                const unreadNotifs = typeof data.stats.unread_notifications === 'number'
+                    ? data.stats.unread_notifications
+                    : (data.stats.unread_contacts || 0);
+                updateNotifBadges(unreadNotifs);
+
+                const subEl = document.getElementById('greetingSubtitle');
+                if (subEl) {
+                    const msgCount = data.stats.unread_contacts || 0;
+                    const gdCount = data.stats.unread_greatdoctor || 0;
+                    if (msgCount === 0 && gdCount === 0) {
+                        subEl.textContent = "You're all caught up! Check the Nepali calendar and upcoming IPOs below.";
+                    } else {
+                        const parts = [];
+                        if (msgCount > 0) parts.push(`${msgCount} unread message${msgCount === 1 ? '' : 's'}`);
+                        if (gdCount > 0) parts.push(`${gdCount} unread GreatDoctor lesson${gdCount === 1 ? '' : 's'}`);
+                        subEl.textContent = `You have ${parts.join(' and ')}.`;
+                    }
+                }
 
                 const trBox = document.getElementById('overviewTreatment');
                 if (data.primary_treatment) {
@@ -1378,6 +1996,7 @@
                 showToast('Marked as ' + status);
                 loadContacts();
                 loadOverview();
+                if (notifLoaded) loadNotifications();
             } catch (e) { showToast(e.message); }
         };
 
@@ -1388,6 +2007,7 @@
                 showToast('Response saved.');
                 loadContacts();
                 loadOverview();
+                if (notifLoaded) loadNotifications();
             } catch (e) { showToast(e.message); }
         };
 
@@ -1398,13 +2018,323 @@
                 showToast('Contact deleted.');
                 loadContacts();
                 loadOverview();
+                if (notifLoaded) loadNotifications();
             } catch (e) { showToast(e.message); }
         };
 
+        // ===== Nepali Calendar (Hamro Patro) & Upcoming IPOs =====
+        const hamroWrap = document.getElementById('hamroEmbedWrap');
+        const toggleCalBtn = document.getElementById('toggleHamroCalBtn');
+        let calHidden = localStorage.getItem('admin_hide_hamro_cal') === '1';
+        function applyCalVisibility() {
+            if (!hamroWrap || !toggleCalBtn) return;
+            hamroWrap.classList.toggle('is-collapsed', calHidden);
+            toggleCalBtn.innerHTML = calHidden
+                ? '<i class="ri-calendar-line"></i> Show Calendar'
+                : '<i class="ri-calendar-line"></i> Hide Calendar';
+        }
+        applyCalVisibility();
+        toggleCalBtn?.addEventListener('click', () => {
+            calHidden = !calHidden;
+            localStorage.setItem('admin_hide_hamro_cal', calHidden ? '1' : '0');
+            applyCalVisibility();
+        });
+
+        async function loadDashboardWidgets(forceRefresh = false) {
+            const refreshBtn = document.getElementById('refreshWidgetsBtn');
+            if (forceRefresh && refreshBtn) {
+                refreshBtn.disabled = true;
+                refreshBtn.innerHTML = '<i class="ri-loader-4-line"></i> Refreshing...';
+            }
+            try {
+                const url = '/api/admin/dashboard-widgets' + (forceRefresh ? '?refresh=1' : '');
+                const data = await api(url);
+                const cal = data.calendar || {};
+
+                const npMain = document.getElementById('calNepaliMain');
+                const npSub = document.getElementById('calNepaliSub');
+                const npWk = document.getElementById('calWeekdayNp');
+                const enMain = document.getElementById('calEnglishMain');
+                const enSub = document.getElementById('calEnglishSub');
+                const enWk = document.getElementById('calWeekdayEn');
+                const eventRow = document.getElementById('calEventRow');
+
+                if (cal.nepali_date_np || cal.nepali_date_en) {
+                    if (npMain) npMain.textContent = cal.nepali_date_np || cal.nepali_date_en;
+                    if (npSub) npSub.textContent = cal.nepali_date_en || 'Bikram Sambat · Hamro Patro';
+                    if (npWk) npWk.textContent = cal.weekday_np || 'BS';
+                } else {
+                    if (npMain) npMain.textContent = 'View Hamro Patro';
+                    if (npSub) npSub.textContent = 'Live calendar shown below';
+                    if (npWk) npWk.textContent = 'BS';
+                }
+                if (cal.english_date && enMain) {
+                    enMain.textContent = cal.english_short || cal.english_date;
+                    enMain.dataset.serverSet = '1';
+                }
+                if (enWk && cal.weekday_en) {
+                    enWk.textContent = cal.weekday_en;
+                    enWk.dataset.serverSet = '1';
+                }
+                if (enSub && cal.english_iso) {
+                    enSub.textContent = `${cal.english_iso} · Asia/Kathmandu`;
+                }
+
+                if (eventRow) {
+                    const chips = [];
+                    if (cal.tithi) chips.push(`<span class="chip"><i class="ri-moon-line"></i> ${esc(cal.tithi)}</span>`);
+                    if (cal.event_np || cal.event_en) {
+                        const label = [cal.event_np, cal.event_en].filter(Boolean).join(' · ');
+                        chips.push(`<span class="chip ${cal.is_holiday ? 'unread' : 'primary-star'}"><i class="ri-calendar-event-line"></i> ${esc(label)}</span>`);
+                    }
+                    if (cal.is_holiday) chips.push(`<span class="chip unread">Public Holiday</span>`);
+                    if (chips.length) {
+                        eventRow.innerHTML = chips.join('');
+                        eventRow.style.display = 'flex';
+                    } else {
+                        eventRow.style.display = 'none';
+                    }
+                }
+
+                // Render IPOs
+                const ipos = data.ipos || [];
+                const countChip = document.getElementById('ipoCountChip');
+                if (countChip) countChip.textContent = String(ipos.length);
+                const ipoBox = document.getElementById('overviewIposList');
+                if (ipoBox) {
+                    if (!ipos.length) {
+                        ipoBox.innerHTML = `
+                            <div class="item-row" style="text-align:center;">
+                                <p style="color:var(--text-secondary);font-size:0.9rem;">No upcoming or open IPOs listed right now.</p>
+                                <a href="${esc(safeHref(data.ipo_source_url || 'https://hamroshare.com.np/investment/upcoming-ipos'))}" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm" style="margin-top:10px;">
+                                    Check HamroShare <i class="ri-external-link-line"></i>
+                                </a>
+                            </div>`;
+                    } else {
+                        ipoBox.innerHTML = ipos.map(ipo => {
+                            const src = safeHref(ipo.source_url || data.ipo_source_url);
+                            return `
+                            <div class="ipo-item ${ipo.is_open ? 'is-open' : ''}">
+                                <div class="item-row-top">
+                                    <div style="min-width:0;flex:1;">
+                                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                                            <span class="chip ${ipo.is_open ? 'open-now' : 'primary-star'}">${esc(ipo.status || 'Upcoming')}</span>
+                                            <span class="chip">${esc(ipo.type || 'IPO')}</span>
+                                        </div>
+                                        <strong style="font-size:0.95rem;font-family:'Space Grotesk',sans-serif;">${esc(ipo.company)}</strong>
+                                    </div>
+                                    ${src ? `<a href="${esc(src)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" title="View details"><i class="ri-external-link-line"></i></a>` : ''}
+                                </div>
+                                <div class="ipo-meta">
+                                    <span><i class="ri-calendar-check-line"></i> Open: ${esc(ipo.opening_date || 'TBA')}</span>
+                                    <span><i class="ri-calendar-close-line"></i> Close: ${esc(ipo.closing_date || 'TBA')}</span>
+                                    ${(ipo.days_label || ipo.countdown) ? `<span style="color:var(--accent);font-family:'DM Mono',monospace;font-size:0.73rem;">${esc(ipo.days_label || ipo.countdown)}</span>` : ''}
+                                </div>
+                            </div>`;
+                        }).join('');
+                    }
+                }
+                if (forceRefresh) showToast('Calendar & IPOs refreshed.');
+            } catch (err) {
+                const ipoBox = document.getElementById('overviewIposList');
+                if (ipoBox) ipoBox.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem;">Could not load upcoming IPOs right now. Try refreshing.</p>';
+            } finally {
+                if (refreshBtn) {
+                    refreshBtn.disabled = false;
+                    refreshBtn.innerHTML = '<i class="ri-refresh-line"></i> Refresh';
+                }
+            }
+        }
+
+        document.getElementById('refreshWidgetsBtn')?.addEventListener('click', () => loadDashboardWidgets(true));
+
+        // ==================== NOTIFICATIONS ====================
+        let notificationsData = [];
+        let notifFilter = 'all';
+        const expandedNotifKeys = new Set();
+
+        function notifKey(n) {
+            return `${n.type}:${n.id}`;
+        }
+
+        function fmtDateTime(iso) {
+            if (!iso) return '—';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return iso;
+            return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        async function loadNotifications() {
+            const box = document.getElementById('notificationsList');
+            try {
+                const data = await api('/api/admin/notifications');
+                notificationsData = data.notifications || [];
+                updateNotifBadges(data.unread_count || 0);
+                renderNotifications();
+            } catch (err) {
+                if (box) box.innerHTML = `<p style="color:var(--rose);font-size:0.9rem;">${esc(err.message)}</p>`;
+            }
+        }
+
+        function renderNotifications() {
+            const box = document.getElementById('notificationsList');
+            if (!box) return;
+            const list = notificationsData.filter(n => {
+                if (notifFilter === 'unread') return !n.is_read;
+                if (notifFilter === 'contact') return n.type === 'contact';
+                if (notifFilter === 'greatdoctor') return n.type === 'greatdoctor';
+                return true;
+            });
+
+            if (!list.length) {
+                const emptyText = notifFilter === 'unread'
+                    ? 'All caught up! No unread notifications.'
+                    : 'No notifications in this filter yet.';
+                box.innerHTML = `<div class="item-row" style="text-align:center;color:var(--text-secondary);">${emptyText}</div>`;
+                return;
+            }
+
+            box.innerHTML = list.map(n => {
+                const key = notifKey(n);
+                const isOpen = expandedNotifKeys.has(key);
+                const isContact = n.type === 'contact';
+                const iconClass = isContact ? 'ri-mail-line' : 'ri-stethoscope-line';
+                const typeLabel = isContact ? 'Message' : 'GreatDoctor';
+                const vidUrl = safeHref(n.video_url || '');
+
+                return `
+                <article class="notif-card ${isContact ? 'is-contact' : 'is-gd'} ${n.is_read ? '' : 'is-unread'} ${isOpen ? 'is-open' : ''}" data-notif-key="${esc(key)}">
+                    <button type="button" class="notif-trigger" onclick="openNotification('${esc(n.type)}', '${esc(n.id)}')">
+                        <div class="notif-icon"><i class="${iconClass}"></i></div>
+                        <div class="notif-main">
+                            <div class="notif-top">
+                                <div class="notif-title-wrap">
+                                    ${n.is_read ? '' : '<span class="notif-unread-dot" aria-label="Unread"></span>'}
+                                    <strong>${esc(n.title)}</strong>
+                                    <span class="chip ${isContact ? '' : 'primary-star'}">${typeLabel}</span>
+                                    <span class="chip ${n.is_read ? '' : 'unread'}">${n.is_read ? 'Read' : 'New'}</span>
+                                </div>
+                                <span class="notif-time">${esc(fmtDateTime(n.created_at))}</span>
+                            </div>
+                            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">${esc(n.subtitle || '')}</div>
+                            <p class="notif-preview">${esc(n.preview || '')}</p>
+                        </div>
+                    </button>
+                    <div class="notif-body">
+                        ${isContact && n.email ? `<div style="margin-top:12px;font-size:0.84rem;color:var(--text-secondary);"><strong>From:</strong> ${esc(n.email)}${n.article_ref ? ` · <span style="color:var(--accent-secondary);">Ref: ${esc(n.article_ref)}</span>` : ''}</div>` : ''}
+                        <p class="notif-full-msg">${esc(n.message || n.preview || '')}</p>
+                        <div class="notif-actions">
+                            ${isContact && n.email ? `<a class="btn btn-primary btn-sm" href="mailto:${esc(n.email)}?subject=${encodeURIComponent('Re: ' + (n.topic || 'Your message'))}"><i class="ri-mail-send-line"></i> Email Reply</a>` : ''}
+                            ${isContact ? `<button type="button" class="btn btn-soft btn-sm" onclick="setActiveTabFromNotif('contacts')"><i class="ri-inbox-line"></i> Open in Contacts</button>` : ''}
+                            ${!isContact && vidUrl ? `<a class="btn btn-primary btn-sm" href="${esc(vidUrl)}" target="_blank" rel="noopener noreferrer"><i class="ri-youtube-fill"></i> Watch Lecture</a>` : ''}
+                            ${!isContact ? `<button type="button" class="btn btn-soft btn-sm" onclick="setActiveTabFromNotif('greatdoctor')"><i class="ri-stethoscope-line"></i> Open GreatDoctor</button>` : ''}
+                        </div>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        window.setActiveTabFromNotif = function(tab) {
+            setActiveTab(tab);
+        };
+
+        window.openNotification = async function(type, id) {
+            const item = notificationsData.find(x => x.type === type && x.id === id);
+            if (!item) return;
+            const key = notifKey(item);
+            if (expandedNotifKeys.has(key)) {
+                expandedNotifKeys.delete(key);
+                renderNotifications();
+                return;
+            }
+            expandedNotifKeys.add(key);
+
+            const wasUnread = !item.is_read;
+            if (wasUnread) {
+                item.is_read = true;
+                item.status = 'read';
+                renderNotifications();
+                const remainingUnread = notificationsData.filter(x => !x.is_read).length;
+                updateNotifBadges(remainingUnread);
+                try {
+                    if (type === 'contact') {
+                        await api('/api/admin/contacts/' + id, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ status: 'read' })
+                        });
+                        loadContacts();
+                    } else {
+                        const res = await api(`/api/admin/greatdoctor/lessons/${id}/read`, { method: 'POST' });
+                        applyGdStats(res.stats);
+                        if (gdLoaded) loadGdLessons();
+                    }
+                    loadOverview();
+                } catch (err) {
+                    item.is_read = false;
+                    item.status = 'unread';
+                    updateNotifBadges(notificationsData.filter(x => !x.is_read).length);
+                    renderNotifications();
+                    showToast(err.message);
+                }
+            } else {
+                renderNotifications();
+            }
+        };
+
+        document.querySelectorAll('#notifFilterRow button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#notifFilterRow button').forEach(b => {
+                    b.className = 'btn btn-outline btn-sm';
+                });
+                btn.className = 'btn btn-soft btn-sm';
+                notifFilter = btn.dataset.notifFilter;
+                renderNotifications();
+            });
+        });
+
+        document.getElementById('notifReadAllBtn')?.addEventListener('click', async () => {
+            const unreadNow = notificationsData.filter(x => !x.is_read).length;
+            if (unreadNow === 0) {
+                showToast('All notifications are already read.');
+                return;
+            }
+            const btn = document.getElementById('notifReadAllBtn');
+            btn.disabled = true;
+            try {
+                await api('/api/admin/notifications/read-all', { method: 'POST' });
+                notificationsData.forEach(n => { n.is_read = true; n.status = 'read'; });
+                updateNotifBadges(0);
+                renderNotifications();
+                loadOverview();
+                loadContacts();
+                if (gdLoaded) loadGdLessons();
+                showToast('All notifications marked as read.');
+            } catch (err) {
+                showToast(err.message);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById('notifRefreshBtn')?.addEventListener('click', async () => {
+            await loadNotifications();
+            showToast('Notifications refreshed.');
+        });
+
+        // Initial load + restore exact tab on reload
         loadOverview();
+        loadDashboardWidgets(false);
         loadArticles();
         loadTreatments();
         loadContacts();
+
+        const initialRoute = parseRouteHash();
+        const savedTab = localStorage.getItem('admin_active_tab');
+        if (initialRoute) {
+            setActiveTab(initialRoute.tab, { updateHash: false, gdSub: initialRoute.sub });
+        } else if (savedTab && validTabs.includes(savedTab)) {
+            setActiveTab(savedTab, { updateHash: true });
+        }
 
         // ==================== GREATDOCTOR (SINGLE-USER) ====================
         let gdLessons = [];
@@ -1413,13 +2343,7 @@
 
         document.querySelectorAll('.gd-subbtn[data-gd-sub]').forEach(btn => {
             btn.addEventListener('click', () => {
-                const target = btn.dataset.gdSub;
-                document.querySelectorAll('.gd-subbtn').forEach(b => b.classList.remove('is-active'));
-                btn.classList.add('is-active');
-                document.querySelectorAll('.gd-subpanel').forEach(p => p.classList.remove('is-active'));
-                document.getElementById('gd-sub-' + target).classList.add('is-active');
-                if (target === 'bin') loadGdBin();
-                if (target === 'settings') { loadGdSettings(); loadGdTopics(); }
+                setGdSubTab(btn.dataset.gdSub, true);
             });
         });
 
@@ -1577,6 +2501,8 @@
                 showToast('Marked as read.');
                 if (fromModal) closeGdModal();
                 loadGdLessons();
+                loadOverview();
+                if (notifLoaded) loadNotifications();
             } catch (e) { showToast(e.message); }
         };
 
@@ -1587,6 +2513,8 @@
                 applyGdStats(data.stats);
                 showToast('All lessons marked as read.');
                 loadGdLessons();
+                loadOverview();
+                if (notifLoaded) loadNotifications();
             } catch (e) { showToast(e.message); }
         });
 
@@ -1599,6 +2527,8 @@
                 if (fromModal) closeGdModal();
                 loadGdLessons();
                 loadGdBin();
+                loadOverview();
+                if (notifLoaded) loadNotifications();
             } catch (e) { showToast(e.message); }
         };
 

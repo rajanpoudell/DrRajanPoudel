@@ -1379,7 +1379,7 @@ def admin_get_habits():
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
     habit = gd_habits.get_habit(db, include_token=True)
-    sync_url = f"{SITE_URL}/api/habits/sync"
+    sync_url = f"{request.url_root.rstrip('/')}/api/habits/sync"
     return jsonify({"ok": True, "habit": habit, "syncUrl": sync_url})
 
 
@@ -1479,7 +1479,7 @@ def admin_get_finance():
     return jsonify({
         "ok": True,
         "finance": summary,
-        "syncUrl": f"{SITE_URL}/api/finance/sync",
+        "syncUrl": f"{request.url_root.rstrip('/')}/api/finance/sync",
         "syncToken": tok,
     })
 

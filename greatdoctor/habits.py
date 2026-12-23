@@ -206,7 +206,7 @@ def compute_stats(doc: dict) -> dict:
     avg_ms = int(sum(durations) / len(durations)) if durations else elapsed_ms
 
     milestones = []
-    for label, hours in [("1 Day", 24), ("3 Days", 72), ("7 Days", 168), ("30 Days", 720)]:
+    for label, hours in [("1 Day", 24), ("3 Days", 72), ("7 Days", 168), ("1 Month (30d)", 720)]:
         target_ms = hours * 3600 * 1000
         pct = min(100, int((elapsed_ms / target_ms) * 100)) if target_ms else 100
         remaining_ms = max(0, target_ms - elapsed_ms)

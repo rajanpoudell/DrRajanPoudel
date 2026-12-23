@@ -28,7 +28,7 @@ from pymongo import DESCENDING, MongoClient
 
 load_dotenv()
 
-from greatdoctor import calendar_np, habits as gd_habits, ipos as gd_ipos, service as gd_service
+from greatdoctor import calendar_np, finance as gd_finance, habits as gd_habits, ipos as gd_ipos, service as gd_service
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
 
@@ -1456,7 +1456,167 @@ def api_habits_sync():
 
     payload = request.get_json(silent=True) or {}
     merged = gd_habits.sync_from_device(db, payload)
-    return jsonify({"ok": True, "habit": merged})
+    food_alert = None
+    try:
+        food_alert = gd_finance.compute_food_alert(db)
+    except Exception:
+        food_alert = None
+    return jsonify({"ok": True, "habit": merged, "foodAlert": food_alert})
+
+
+# ==============================================================================
+# Finance Tracker Admin API & iPhone Shortcut Sync Endpoint
+# ==============================================================================
+
+@app.route("/api/admin/finance", methods=["GET"])
+@login_required
+def admin_get_finance():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    summary = gd_finance.build_summary(db)
+    tok, _from_env = gd_habits.get_effective_sync_token(db)
+    return jsonify({
+        "ok": True,
+        "finance": summary,
+        "syncUrl": f"{SITE_URL}/api/finance/sync",
+        "syncToken": tok,
+    })
+
+
+@app.route("/api/admin/finance/sync-notes", methods=["POST"])
+@login_required
+def admin_sync_finance_notes():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    raw_text = data.get("text") or data.get("notes") or ""
+    if not str(raw_text).strip():
+        return jsonify({"ok": False, "error": "Please paste your Finance note text."}), 400
+    result = gd_finance.sync_notes_text(db, raw_text, source="admin-paste")
+    return jsonify({
+        "ok": True,
+        "parsedCount": result["parsedCount"],
+        "insertedCount": result["insertedCount"],
+        "finance": result["summary"],
+        "foodAlert": result["foodAlert"],
+    })
+
+
+@app.route("/api/admin/finance/entries", methods=["POST"])
+@login_required
+def admin_add_finance_entry():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    summary, err = gd_finance.add_manual_entry(
+        db,
+        data.get("bsDate", ""),
+        data.get("description", ""),
+        data.get("amount"),
+    )
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    return jsonify({"ok": True, "finance": summary}), 201
+
+
+@app.route("/api/admin/finance/entries/<entry_id>", methods=["DELETE"])
+@login_required
+def admin_delete_finance_entry(entry_id):
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    summary, err = gd_finance.delete_entry(db, entry_id)
+    if err:
+        return jsonify({"ok": False, "error": err}), 404
+    return jsonify({"ok": True, "finance": summary})
+
+
+@app.route("/api/admin/finance/settings", methods=["PUT"])
+@login_required
+def admin_update_finance_settings():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    gd_finance.save_keywords(db, data.get("unhealthyKeywords", ""))
+    return jsonify({"ok": True, "finance": gd_finance.build_summary(db)})
+
+
+@app.route("/api/finance/sync", methods=["POST"])
+def api_finance_sync():
+    """Daily sync endpoint for iPhone Apple Notes -> Shortcuts -> Portfolio backend.
+
+    Accepts JSON `{"notes": "..."}` / `{"text": "..."}` / `{"notes": ["...", "..."]}`
+    or plain text body (`text/plain`). Authenticated via `X-Finance-Token`,
+    `X-Habit-Token`, or `Authorization: Bearer <token>`.
+    """
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    token = (
+        request.headers.get("X-Finance-Token", "").strip()
+        or request.headers.get("X-Habit-Token", "").strip()
+    )
+    if not token:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:].strip()
+    if not gd_habits.verify_sync_token(db, token):
+        return jsonify({"ok": False, "error": "Invalid or missing sync token."}), 401
+
+    raw_text = ""
+    json_data = request.get_json(silent=True)
+    if isinstance(json_data, dict):
+        notes_val = json_data.get("notes")
+        if isinstance(notes_val, list):
+            raw_text = "\n\n".join(str(x) for x in notes_val if x)
+        elif notes_val:
+            raw_text = str(notes_val)
+        elif json_data.get("text"):
+            raw_text = str(json_data["text"])
+        elif json_data.get("body"):
+            raw_text = str(json_data["body"])
+    elif isinstance(json_data, list):
+        raw_text = "\n\n".join(str(x) for x in json_data if x)
+    else:
+        raw_text = request.get_data(as_text=True) or ""
+
+    if not raw_text.strip():
+        return jsonify({"ok": False, "error": "No note text received."}), 400
+
+    result = gd_finance.sync_notes_text(db, raw_text, source="iphone-shortcut")
+    return jsonify({
+        "ok": True,
+        "parsedCount": result["parsedCount"],
+        "insertedCount": result["insertedCount"],
+        "totalEntries": result["summary"]["stats"]["totalEntries"],
+        "foodAlert": result["foodAlert"],
+    })
+
+
+@app.route("/api/finance/food-alert", methods=["GET"])
+def api_finance_food_alert():
+    """Return latest unhealthy food alert for Scriptable (token-protected)."""
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    token = (
+        request.headers.get("X-Finance-Token", "").strip()
+        or request.headers.get("X-Habit-Token", "").strip()
+    )
+    if not token:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:].strip()
+    if not gd_habits.verify_sync_token(db, token):
+        return jsonify({"ok": False, "error": "Invalid or missing sync token."}), 401
+
+    return jsonify({"ok": True, "foodAlert": gd_finance.compute_food_alert(db)})
 
 
 if __name__ == "__main__":

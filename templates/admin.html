@@ -1057,6 +1057,132 @@
             font-size: 0.8rem;
         }
 
+        /* ===== Finance Section & Collective Spend Chart ===== */
+        .fin-chart-box {
+            margin-top: 12px;
+            padding: 16px 14px 10px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: rgba(11, 11, 15, 0.62);
+            overflow-x: auto;
+        }
+        .fin-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 14px;
+            min-height: 210px;
+            padding: 26px 8px 4px;
+            border-bottom: 1px solid rgba(245, 244, 237, 0.14);
+        }
+        .fin-bar-col {
+            flex: 1;
+            min-width: 68px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            cursor: default;
+        }
+        .fin-bar-val {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+        .fin-bar-track {
+            width: 100%;
+            max-width: 58px;
+            height: 150px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .fin-bar-fill {
+            width: 100%;
+            min-height: 4px;
+            border-radius: 9px 9px 3px 3px;
+            background: linear-gradient(180deg, #d7ff3f 0%, #6fbf3a 100%);
+            transition: height 0.3s ease, filter 0.2s ease;
+            box-shadow: 0 4px 18px rgba(215, 255, 63, 0.18);
+        }
+        .fin-bar-col:hover .fin-bar-fill {
+            filter: brightness(1.12);
+            box-shadow: 0 6px 24px rgba(215, 255, 63, 0.35);
+        }
+        .fin-bar-fill.is-daily {
+            background: linear-gradient(180deg, #b28cff 0%, #7d57d4 100%);
+            box-shadow: 0 4px 16px rgba(178, 140, 255, 0.18);
+        }
+        .fin-bar-lbl {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-align: center;
+            white-space: nowrap;
+        }
+        .fin-bar-sub {
+            font-size: 0.66rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: -5px;
+        }
+        .fin-summary-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: center;
+            margin-top: 10px;
+        }
+        .fin-kpi {
+            padding: 8px 14px;
+            border-radius: 12px;
+            background: rgba(11, 11, 15, 0.68);
+            border: 1px solid var(--border);
+        }
+        .fin-kpi small {
+            display: block;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        .fin-kpi strong {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.15rem;
+            color: var(--accent);
+        }
+        .fin-alert-box {
+            border: 1px solid rgba(255, 107, 139, 0.38);
+            background: rgba(255, 107, 139, 0.08);
+            border-radius: 14px;
+            padding: 16px;
+        }
+        .fin-alert-box.is-clean {
+            border-color: rgba(215, 255, 63, 0.32);
+            background: rgba(215, 255, 63, 0.05);
+        }
+        .fin-entry-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(11, 11, 15, 0.62);
+        }
+        .fin-entry-row.is-unhealthy {
+            border-left: 3px solid var(--rose);
+        }
+        .fin-amount {
+            font-family: 'DM Mono', monospace;
+            font-weight: 600;
+            color: var(--accent);
+            white-space: nowrap;
+        }
+
         @media (max-width: 1180px) {
             .gd-stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
@@ -1132,6 +1258,10 @@
                 <button type="button" class="side-btn" data-tab="habits">
                     <i class="ri-fire-line"></i>
                     <span class="nav-label">Habits</span>
+                </button>
+                <button type="button" class="side-btn" data-tab="finance">
+                    <i class="ri-wallet-3-line"></i>
+                    <span class="nav-label">Finance</span>
                 </button>
                 <button type="button" class="side-btn" data-tab="notifications">
                     <i class="ri-notification-3-line"></i>
@@ -1281,6 +1411,27 @@
                     </div>
                     <div id="overviewIposList" class="ipo-list">Loading upcoming IPOs...</div>
                 </div>
+            </div>
+
+            <!-- Collective Money Spent Graph (No Categories) -->
+            <div class="panel-card" style="margin-top:22px;margin-bottom:0;">
+                <div class="panel-head-row">
+                    <div>
+                        <h2>Money Spent (Collective)</h2>
+                        <p class="panel-sub">Total spending across all expenses by month or day (no categories).</p>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <div style="display:flex;gap:6px;" id="ovFinModeRow">
+                            <button type="button" class="btn btn-soft btn-sm" data-fin-mode="monthly">Monthly</button>
+                            <button type="button" class="btn btn-outline btn-sm" data-fin-mode="daily">Daily</button>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" id="ovOpenFinanceBtn">
+                            Open Finance <i class="ri-arrow-right-line"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="fin-summary-strip" id="ovFinKpis"></div>
+                <div class="fin-chart-box" id="overviewFinanceChart">Loading spending chart...</div>
             </div>
 
             <div class="grid-2" style="margin-top:22px;">
@@ -1700,7 +1851,155 @@
             </div>
         </section>
 
-        <!-- TAB 6: NOTIFICATIONS -->
+        <!-- TAB 6: FINANCE (iPhone Apple Notes Shortcut Sync) -->
+        <section class="tab-panel" id="tab-finance">
+            <div class="stats-row">
+                <div class="stat-box">
+                    <small id="finStatMonthLabel">Latest Month</small>
+                    <strong id="finStatMonthTotal" style="font-size:1.55rem;">Rs 0</strong>
+                </div>
+                <div class="stat-box">
+                    <small>Total Tracked</small>
+                    <strong id="finStatTotal" style="font-size:1.55rem;">Rs 0</strong>
+                </div>
+                <div class="stat-box">
+                    <small>Monthly Average</small>
+                    <strong id="finStatAvg" style="font-size:1.55rem;">Rs 0</strong>
+                </div>
+                <div class="stat-box">
+                    <small>Unhealthy Flags</small>
+                    <strong id="finStatUnhealthy" style="color:var(--rose);">0</strong>
+                </div>
+            </div>
+
+            <!-- Collective Spend Graph -->
+            <div class="panel-card">
+                <div class="panel-head-row">
+                    <div>
+                        <h2>Collective Spending Graph</h2>
+                        <p class="panel-sub">Total money spent per Bikram Sambat month or day (no category breakdown).</p>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <span class="chip" id="finLastSyncedChip">Waiting for Shortcut sync</span>
+                        <div style="display:flex;gap:6px;" id="finModeRow">
+                            <button type="button" class="btn btn-soft btn-sm" data-fin-mode="monthly">Monthly</button>
+                            <button type="button" class="btn btn-outline btn-sm" data-fin-mode="daily">Daily</button>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" id="finRefreshBtn">
+                            <i class="ri-refresh-line"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+                <div class="fin-chart-box" id="financeMainChart">Loading...</div>
+            </div>
+
+            <div class="grid-2">
+                <!-- Unhealthy Eating Habit Alert -->
+                <div class="panel-card" style="margin-bottom:0;">
+                    <h2>Eating Habit Check</h2>
+                    <p class="panel-sub">Automatically scans your notes for unhealthy/junk foods and pushes alerts to Scriptable Habits on your iPhone.</p>
+                    <div class="fin-alert-box is-clean" id="finFoodAlertBox">Loading eating habit summary...</div>
+                    <div id="finTopUnhealthyRow" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;"></div>
+
+                    <form id="finKeywordsForm" style="margin-top:18px;">
+                        <div class="fg" style="margin-bottom:10px;">
+                            <label for="finKeywordsInput">Flagged Unhealthy Food Keywords (comma-separated)</label>
+                            <textarea id="finKeywordsInput" rows="3" placeholder="kurkure, noodles, panipuri, momo, chocolate..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-outline btn-sm">
+                            <i class="ri-save-line"></i> Update Food Keywords
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Paste & Sync + Shortcut Setup -->
+                <div style="display:flex;flex-direction:column;gap:22px;">
+                    <div class="panel-card" style="margin-bottom:0;">
+                        <h2>Paste &amp; Import Notes</h2>
+                        <p class="panel-sub">Paste directly from your iPhone Notes (<code>Finance</code> folder). Safe to re-paste — duplicates are ignored automatically.</p>
+                        <form id="finPasteForm">
+                            <div class="fg" style="margin-bottom:10px;">
+                                <label for="finPasteInput">Finance Note Text</label>
+                                <textarea id="finPasteInput" rows="5" placeholder="Finance (2083/09)&#10;2083/09/01 &gt; Scooter (RS 1300)&#10;2083/09/07 &gt; Milk (RS60)"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm" id="finPasteBtn">
+                                <i class="ri-download-cloud-2-line"></i> Parse &amp; Sync Notes
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="panel-card" style="margin-bottom:0;">
+                        <h2>iPhone Shortcut Sync</h2>
+                        <p class="panel-sub">Use these in your daily iPhone Shortcut (reuses your Habits sync token).</p>
+                        <div class="fg">
+                            <label for="finSyncUrl">Finance Sync URL</label>
+                            <div class="habit-sync-row">
+                                <input type="text" id="finSyncUrl" readonly>
+                                <button type="button" class="btn btn-soft btn-sm" id="copyFinUrlBtn">Copy</button>
+                            </div>
+                        </div>
+                        <div class="fg" style="margin-bottom:0;">
+                            <label for="finSyncToken">Sync Token (Header: <code>X-Finance-Token</code>)</label>
+                            <div class="habit-sync-row">
+                                <input type="password" id="finSyncToken" readonly>
+                                <button type="button" class="btn btn-outline btn-sm" id="toggleFinTokenBtn">Show</button>
+                                <button type="button" class="btn btn-soft btn-sm" id="copyFinTokenBtn">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Single Entry + Entries List -->
+            <div class="panel-card" style="margin-top:22px;">
+                <div class="panel-head-row">
+                    <div>
+                        <h2>Add Expense Manually</h2>
+                        <p class="panel-sub">Optional quick entry using BS date (<code>YYYY/MM/DD</code>).</p>
+                    </div>
+                </div>
+                <form id="finManualForm" class="form-grid" style="align-items:end;">
+                    <div class="fg" style="margin-bottom:0;">
+                        <label for="finManualDate">BS Date (YYYY/MM/DD)</label>
+                        <input type="text" id="finManualDate" placeholder="2083/09/08" required>
+                    </div>
+                    <div class="fg" style="margin-bottom:0;">
+                        <label for="finManualAmount">Amount (Rs)</label>
+                        <input type="number" id="finManualAmount" min="0" step="any" placeholder="120" required>
+                    </div>
+                    <div class="fg full" style="margin-bottom:0;display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
+                        <div style="flex:1;min-width:220px;">
+                            <label for="finManualDesc">Item / Description</label>
+                            <input type="text" id="finManualDesc" placeholder="e.g., Curd, Milk" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="height:42px;">
+                            <i class="ri-add-line"></i> Add Entry
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel-card">
+                <div class="gd-toolbar">
+                    <div>
+                        <h2>Expense Log <span class="chip" id="finEntriesCountChip" style="margin-left:6px;">0</span></h2>
+                        <p class="panel-sub" style="margin:2px 0 0;">All synced entries from Apple Notes. Deleting an entry prevents it from re-importing.</p>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <input type="search" class="gd-search" id="finSearchInput" placeholder="Search item or date..." style="min-width:180px;">
+                        <select id="finMonthFilter" class="gd-search" style="min-width:140px;flex:0 0 auto;">
+                            <option value="">All Months</option>
+                        </select>
+                        <button type="button" class="btn btn-outline btn-sm" id="finUnhealthyOnlyBtn" data-active="0">
+                            <i class="ri-error-warning-line"></i> Unhealthy Only
+                        </button>
+                    </div>
+                </div>
+                <div id="finEntriesList" class="item-list">Loading...</div>
+            </div>
+        </section>
+
+        <!-- TAB 7: NOTIFICATIONS -->
         <section class="tab-panel" id="tab-notifications">
             <div class="panel-card">
                 <div class="gd-toolbar">
@@ -1809,11 +2108,13 @@
             contacts: 'Contact Responses',
             greatdoctor: 'GreatDoctor',
             habits: 'Habits',
+            finance: 'Finance',
             notifications: 'Notifications'
         };
         const validTabs = Object.keys(pageTitles);
         let gdLoaded = false;
         let habitsLoaded = false;
+        let financeLoaded = false;
         let notifLoaded = false;
         let activeTab = 'overview';
         let activeGdSub = localStorage.getItem('admin_gd_subtab') || 'lessons';
@@ -1875,6 +2176,9 @@
                 if (tab === 'habits' && !habitsLoaded) {
                     habitsLoaded = true;
                     loadHabits();
+                } else if (tab === 'finance' && !financeLoaded) {
+                    financeLoaded = true;
+                    loadFinance();
                 } else if (tab === 'notifications') {
                     notifLoaded = true;
                     loadNotifications();
@@ -2593,6 +2897,8 @@
         // Initial load + restore exact tab on reload
         loadOverview();
         loadDashboardWidgets(false);
+        financeLoaded = true;
+        loadFinance();
         loadArticles();
         loadTreatments();
         loadContacts();
@@ -3338,8 +3644,326 @@
             try {
                 const data = await api('/api/admin/habits/rotate-token', { method: 'POST' });
                 document.getElementById('habitSyncToken').value = data.syncToken;
+                const finTok = document.getElementById('finSyncToken');
+                if (finTok) finTok.value = data.syncToken;
                 showToast('New sync token generated.');
             } catch (err) { showToast(err.message); }
+        });
+
+        // ==================== FINANCE (APPLE NOTES SHORTCUT SYNC) ====================
+        let financeState = null;
+        let ovFinMode = 'monthly';
+        let finMainMode = 'monthly';
+        let finUnhealthyOnly = false;
+
+        function fmtRs(val) {
+            const num = Number(val) || 0;
+            const rounded = Math.round(num * 100) / 100;
+            return 'Rs ' + rounded.toLocaleString(undefined, { maximumFractionDigits: 2 });
+        }
+
+        function renderCollectiveSpendChart(containerId, mode) {
+            const box = document.getElementById(containerId);
+            if (!box || !financeState) return;
+
+            const series = mode === 'daily'
+                ? (financeState.daily || []).slice(-18)
+                : (financeState.monthly || []);
+
+            if (!series.length) {
+                box.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem;text-align:center;padding:30px 10px;">No expenses synced yet. Paste your Finance notes or run your iPhone Shortcut to populate this graph.</p>';
+                return;
+            }
+
+            const maxVal = Math.max(...series.map(p => Number(p.total) || 0), 1);
+            const barsHtml = series.map(p => {
+                const total = Number(p.total) || 0;
+                const heightPct = Math.max(3, Math.round((total / maxVal) * 100));
+                const mainLbl = mode === 'daily' ? p.date.slice(5) : (p.label || p.month);
+                const subLbl = mode === 'daily' ? p.date.slice(0, 4) : `${p.count} item${p.count === 1 ? '' : 's'}`;
+                const titleTxt = mode === 'daily'
+                    ? `${p.date}: ${fmtRs(total)}`
+                    : `${p.label} (${p.month}): ${fmtRs(total)} across ${p.count} entries`;
+                return `
+                    <div class="fin-bar-col" title="${esc(titleTxt)}">
+                        <span class="fin-bar-val">${esc(Math.round(total).toLocaleString())}</span>
+                        <div class="fin-bar-track">
+                            <div class="fin-bar-fill ${mode === 'daily' ? 'is-daily' : ''}" style="height:${heightPct}%;"></div>
+                        </div>
+                        <span class="fin-bar-lbl">${esc(mainLbl)}</span>
+                        <span class="fin-bar-sub">${esc(subLbl)}</span>
+                    </div>`;
+            }).join('');
+
+            box.innerHTML = `<div class="fin-bars">${barsHtml}</div>`;
+        }
+
+        async function loadFinance() {
+            try {
+                const data = await api('/api/admin/finance');
+                financeState = data.finance;
+                const urlInput = document.getElementById('finSyncUrl');
+                const tokInput = document.getElementById('finSyncToken');
+                if (urlInput) urlInput.value = data.syncUrl || (window.location.origin + '/api/finance/sync');
+                if (tokInput && data.syncToken) tokInput.value = data.syncToken;
+                renderFinance();
+            } catch (err) {
+                const ovBox = document.getElementById('overviewFinanceChart');
+                if (ovBox) ovBox.innerHTML = `<p style="color:var(--rose);font-size:0.9rem;">${esc(err.message)}</p>`;
+                const mainBox = document.getElementById('financeMainChart');
+                if (mainBox) mainBox.innerHTML = `<p style="color:var(--rose);font-size:0.9rem;">${esc(err.message)}</p>`;
+            }
+        }
+
+        function renderFinance() {
+            if (!financeState) return;
+            const stats = financeState.stats || {};
+
+            // Overview KPIs + graph
+            const ovKpis = document.getElementById('ovFinKpis');
+            if (ovKpis) {
+                ovKpis.innerHTML = `
+                    <div class="fin-kpi">
+                        <small>${esc(stats.currentMonthLabel || 'Latest Month')}</small>
+                        <strong>${esc(fmtRs(stats.currentMonthTotal || 0))}</strong>
+                    </div>
+                    <div class="fin-kpi">
+                        <small>Total Tracked</small>
+                        <strong>${esc(fmtRs(stats.totalSpent || 0))}</strong>
+                    </div>
+                    <div class="fin-kpi">
+                        <small>Monthly Avg</small>
+                        <strong>${esc(fmtRs(stats.avgMonthlySpend || 0))}</strong>
+                    </div>
+                    <div class="fin-kpi">
+                        <small>Entries</small>
+                        <strong>${Number(stats.totalEntries || 0)}</strong>
+                    </div>`;
+            }
+            renderCollectiveSpendChart('overviewFinanceChart', ovFinMode);
+
+            // Finance tab stats + graph
+            const ml = document.getElementById('finStatMonthLabel');
+            if (ml) ml.textContent = stats.currentMonth ? `${stats.currentMonthLabel} (${stats.currentMonth})` : 'Latest Month';
+            document.getElementById('finStatMonthTotal').textContent = fmtRs(stats.currentMonthTotal || 0);
+            document.getElementById('finStatTotal').textContent = fmtRs(stats.totalSpent || 0);
+            document.getElementById('finStatAvg').textContent = fmtRs(stats.avgMonthlySpend || 0);
+            document.getElementById('finStatUnhealthy').textContent = String(stats.unhealthyMonthCount ?? 0);
+
+            const syncChip = document.getElementById('finLastSyncedChip');
+            if (syncChip) {
+                if (financeState.lastSyncedAt) {
+                    syncChip.textContent = `Last synced: ${fmtDateTime(financeState.lastSyncedAt)}`;
+                    syncChip.className = 'chip';
+                } else {
+                    syncChip.textContent = 'Waiting for Shortcut sync';
+                    syncChip.className = 'chip primary-star';
+                }
+            }
+            renderCollectiveSpendChart('financeMainChart', finMainMode);
+
+            // Eating habit alert box
+            const alertBox = document.getElementById('finFoodAlertBox');
+            const foodAlert = financeState.foodAlert;
+            if (alertBox) {
+                if (foodAlert) {
+                    alertBox.className = 'fin-alert-box';
+                    alertBox.innerHTML = `
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                            <i class="ri-alarm-warning-line" style="color:var(--rose);font-size:1.1rem;"></i>
+                            <strong style="color:var(--rose);">${esc(foodAlert.title)}</strong>
+                            <span class="chip unread" style="margin-left:auto;">${Number(foodAlert.monthUnhealthyDays || 0)} day(s) in ${esc(foodAlert.bsMonth)}</span>
+                        </div>
+                        <p style="font-size:0.9rem;color:var(--text-primary);line-height:1.55;">${esc(foodAlert.body)}</p>
+                        <small style="display:block;margin-top:8px;color:var(--text-secondary);">Automatically delivered to your iPhone Scriptable Habits script when online.</small>`;
+                } else {
+                    alertBox.className = 'fin-alert-box is-clean';
+                    alertBox.innerHTML = `
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <i class="ri-checkbox-circle-line" style="color:var(--accent);font-size:1.1rem;"></i>
+                            <strong style="color:var(--accent);">No unhealthy food flags yet</strong>
+                        </div>
+                        <p style="font-size:0.86rem;color:var(--text-secondary);margin-top:6px;">When your Finance notes contain junk food items, an alert will appear here and notify you on your iPhone.</p>`;
+                }
+            }
+
+            const topRow = document.getElementById('finTopUnhealthyRow');
+            if (topRow) {
+                const top = financeState.topUnhealthy || [];
+                topRow.innerHTML = top.map(t => `<span class="chip unread">${esc(t.item)} ×${Number(t.count)}</span>`).join('');
+            }
+
+            const kwInput = document.getElementById('finKeywordsInput');
+            if (kwInput && document.activeElement !== kwInput) {
+                kwInput.value = (financeState.unhealthyKeywords || []).join(', ');
+            }
+
+            // Populate month filter options
+            const monthSelect = document.getElementById('finMonthFilter');
+            if (monthSelect) {
+                const curVal = monthSelect.value;
+                const months = (financeState.monthly || []).slice().reverse();
+                monthSelect.innerHTML = '<option value="">All Months</option>' +
+                    months.map(m => `<option value="${esc(m.month)}">${esc(m.label)} (${esc(m.month)})</option>`).join('');
+                if (months.some(m => m.month === curVal)) monthSelect.value = curVal;
+            }
+
+            renderFinanceEntries();
+        }
+
+        function renderFinanceEntries() {
+            const box = document.getElementById('finEntriesList');
+            const chip = document.getElementById('finEntriesCountChip');
+            if (!box || !financeState) return;
+
+            const q = (document.getElementById('finSearchInput')?.value || '').trim().toLowerCase();
+            const mFilter = document.getElementById('finMonthFilter')?.value || '';
+            const all = financeState.entries || [];
+
+            const filtered = all.filter(e => {
+                if (mFilter && e.bsMonth !== mFilter) return false;
+                if (finUnhealthyOnly && !e.isUnhealthy) return false;
+                if (q) {
+                    const hay = `${e.bsDate} ${e.description} ${(e.unhealthyItems || []).join(' ')}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (chip) chip.textContent = `${filtered.length}${filtered.length !== all.length ? '/' + all.length : ''}`;
+            if (!filtered.length) {
+                box.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem;">No expenses match this filter.</p>';
+                return;
+            }
+
+            box.innerHTML = filtered.map(e => `
+                <div class="fin-entry-row ${e.isUnhealthy ? 'is-unhealthy' : ''}">
+                    <div style="min-width:0;flex:1;">
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <span class="chip" style="font-size:0.68rem;">${esc(e.bsDate)}</span>
+                            <strong>${esc(e.description)}</strong>
+                            ${e.isUnhealthy ? `<span class="chip unread">Unhealthy: ${esc((e.unhealthyItems || []).join(', '))}</span>` : ''}
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <span class="fin-amount">${esc(fmtRs(e.amount))}</span>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="deleteFinanceEntry('${esc(e.id)}')">Delete</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        window.deleteFinanceEntry = async function(id) {
+            if (!confirm('Delete this expense entry? It will not be re-imported by future Shortcut syncs.')) return;
+            try {
+                const data = await api('/api/admin/finance/entries/' + encodeURIComponent(id), { method: 'DELETE' });
+                financeState = data.finance;
+                renderFinance();
+                showToast('Expense deleted.');
+            } catch (err) { showToast(err.message); }
+        };
+
+        document.querySelectorAll('#ovFinModeRow button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                ovFinMode = btn.dataset.finMode;
+                document.querySelectorAll('#ovFinModeRow button').forEach(b => {
+                    b.className = b === btn ? 'btn btn-soft btn-sm' : 'btn btn-outline btn-sm';
+                });
+                renderCollectiveSpendChart('overviewFinanceChart', ovFinMode);
+            });
+        });
+
+        document.querySelectorAll('#finModeRow button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                finMainMode = btn.dataset.finMode;
+                document.querySelectorAll('#finModeRow button').forEach(b => {
+                    b.className = b === btn ? 'btn btn-soft btn-sm' : 'btn btn-outline btn-sm';
+                });
+                renderCollectiveSpendChart('financeMainChart', finMainMode);
+            });
+        });
+
+        document.getElementById('ovOpenFinanceBtn')?.addEventListener('click', () => setActiveTab('finance'));
+        document.getElementById('finRefreshBtn')?.addEventListener('click', async () => {
+            await loadFinance();
+            showToast('Finance refreshed.');
+        });
+        document.getElementById('finSearchInput')?.addEventListener('input', renderFinanceEntries);
+        document.getElementById('finMonthFilter')?.addEventListener('change', renderFinanceEntries);
+        document.getElementById('finUnhealthyOnlyBtn')?.addEventListener('click', (e) => {
+            finUnhealthyOnly = !finUnhealthyOnly;
+            const btn = e.currentTarget;
+            btn.className = finUnhealthyOnly ? 'btn btn-soft btn-sm' : 'btn btn-outline btn-sm';
+            renderFinanceEntries();
+        });
+
+        document.getElementById('finPasteForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = document.getElementById('finPasteInput').value.trim();
+            if (!text) return;
+            const btn = document.getElementById('finPasteBtn');
+            btn.disabled = true;
+            try {
+                const data = await api('/api/admin/finance/sync-notes', {
+                    method: 'POST',
+                    body: JSON.stringify({ text })
+                });
+                financeState = data.finance;
+                document.getElementById('finPasteInput').value = '';
+                renderFinance();
+                showToast(`Parsed ${data.parsedCount} entries (${data.insertedCount} new).`);
+            } catch (err) {
+                showToast(err.message);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById('finManualForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const bsDate = document.getElementById('finManualDate').value.trim();
+            const amount = document.getElementById('finManualAmount').value;
+            const description = document.getElementById('finManualDesc').value.trim();
+            try {
+                const data = await api('/api/admin/finance/entries', {
+                    method: 'POST',
+                    body: JSON.stringify({ bsDate, amount, description })
+                });
+                financeState = data.finance;
+                document.getElementById('finManualDesc').value = '';
+                document.getElementById('finManualAmount').value = '';
+                renderFinance();
+                showToast('Expense added.');
+            } catch (err) { showToast(err.message); }
+        });
+
+        document.getElementById('finKeywordsForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const raw = document.getElementById('finKeywordsInput').value;
+            try {
+                const data = await api('/api/admin/finance/settings', {
+                    method: 'PUT',
+                    body: JSON.stringify({ unhealthyKeywords: raw })
+                });
+                financeState = data.finance;
+                renderFinance();
+                showToast('Unhealthy food keywords updated.');
+            } catch (err) { showToast(err.message); }
+        });
+
+        document.getElementById('copyFinUrlBtn')?.addEventListener('click', async () => {
+            const val = document.getElementById('finSyncUrl').value;
+            try { await navigator.clipboard.writeText(val); showToast('Finance Sync URL copied!'); } catch (e) { showToast('Copy failed.'); }
+        });
+        document.getElementById('copyFinTokenBtn')?.addEventListener('click', async () => {
+            const val = document.getElementById('finSyncToken').value;
+            try { await navigator.clipboard.writeText(val); showToast('Sync Token copied!'); } catch (e) { showToast('Copy failed.'); }
+        });
+        document.getElementById('toggleFinTokenBtn')?.addEventListener('click', () => {
+            const input = document.getElementById('finSyncToken');
+            const btn = document.getElementById('toggleFinTokenBtn');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.textContent = show ? 'Hide' : 'Show';
         });
     })();
     </script>

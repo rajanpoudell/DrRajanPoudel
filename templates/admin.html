@@ -1182,87 +1182,6 @@
             color: var(--accent);
             white-space: nowrap;
         }
-        .fin-amount.is-income { color: #22c55e; }
-        .fin-amount.is-expense { color: var(--rose); }
-        .fin-bar-fill.is-income {
-            background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
-            box-shadow: 0 4px 16px rgba(74, 222, 128, 0.22);
-        }
-        .fin-entry-row.is-income { border-left: 3px solid #22c55e; }
-
-        /* ===== Todos Section ===== */
-        .todo-item-row {
-            display: flex;
-            align-items: flex-start;
-            gap: 12px;
-            padding: 13px 14px;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            background: rgba(11, 11, 15, 0.62);
-            transition: border-color 0.2s ease, opacity 0.2s ease;
-        }
-        .todo-item-row.is-high { border-left: 3px solid var(--rose); }
-        .todo-item-row.is-overdue { border-color: rgba(255, 107, 139, 0.45); }
-        .todo-item-row.is-done { opacity: 0.62; }
-        .todo-item-row.is-done .todo-title {
-            text-decoration: line-through;
-            color: var(--text-muted);
-        }
-        .todo-check {
-            width: 22px;
-            height: 22px;
-            flex: 0 0 22px;
-            margin-top: 2px;
-            border-radius: 7px;
-            border: 1.5px solid rgba(245, 244, 237, 0.35);
-            background: transparent;
-            color: #0b0b0f;
-            display: grid;
-            place-items: center;
-            cursor: pointer;
-            font-size: 0.9rem;
-            transition: all 0.15s ease;
-        }
-        .todo-check:hover { border-color: var(--accent); }
-        .todo-check.is-checked {
-            background: var(--accent);
-            border-color: var(--accent);
-        }
-        .todo-main { flex: 1; min-width: 0; }
-        .todo-title { font-weight: 600; font-size: 0.95rem; color: var(--text-primary); word-break: break-word; }
-        .todo-notes { font-size: 0.82rem; color: var(--text-secondary); margin-top: 4px; line-height: 1.45; }
-        .todo-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 7px; }
-
-        /* ===== Gemini AI Advisor Card ===== */
-        .ai-advisor-card {
-            border-color: rgba(178, 140, 255, 0.36);
-            background: linear-gradient(135deg, rgba(178, 140, 255, 0.08) 0%, rgba(11, 11, 15, 0.72) 55%, rgba(215, 255, 63, 0.05) 100%);
-        }
-        .ai-rec-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px;
-            margin-top: 14px;
-        }
-        .ai-rec-item {
-            border: 1px solid var(--border);
-            background: rgba(11, 11, 15, 0.65);
-            border-radius: 12px;
-            padding: 12px 14px;
-        }
-        .ai-rec-item.is-high { border-left: 3px solid var(--rose); }
-        .ai-ipo-banner {
-            margin-top: 12px;
-            padding: 12px 14px;
-            border-radius: 12px;
-            border: 1px solid rgba(215, 255, 63, 0.32);
-            background: rgba(215, 255, 63, 0.06);
-            font-size: 0.88rem;
-            line-height: 1.5;
-        }
-        @media (max-width: 720px) {
-            .ai-rec-grid { grid-template-columns: 1fr; }
-        }
 
         @media (max-width: 1180px) {
             .gd-stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1343,11 +1262,6 @@
                 <button type="button" class="side-btn" data-tab="finance">
                     <i class="ri-wallet-3-line"></i>
                     <span class="nav-label">Finance</span>
-                </button>
-                <button type="button" class="side-btn" data-tab="todos">
-                    <i class="ri-checkbox-multiple-line"></i>
-                    <span class="nav-label">Todos</span>
-                    <span class="nav-badge" id="todoNavBadge" style="display:none;background:var(--accent);color:#0b0b0f;">0</span>
                 </button>
                 <button type="button" class="side-btn" data-tab="notifications">
                     <i class="ri-notification-3-line"></i>
@@ -1499,7 +1413,7 @@
                 </div>
             </div>
 
-            <!-- Collective Money Spent Graph -->
+            <!-- Collective Money Spent Graph (No Categories) -->
             <div class="panel-card" style="margin-top:22px;margin-bottom:0;">
                 <div class="panel-head-row">
                     <div>
@@ -1518,23 +1432,6 @@
                 </div>
                 <div class="fin-summary-strip" id="ovFinKpis"></div>
                 <div class="fin-chart-box" id="overviewFinanceChart">Loading spending chart...</div>
-            </div>
-
-            <!-- Gemini AI Advisor (Finance + Habits + Todos + IPOs) -->
-            <div class="panel-card ai-advisor-card" style="margin-top:22px;margin-bottom:0;">
-                <div class="panel-head-row">
-                    <div>
-                        <h2><i class="ri-sparkling-2-line" style="color:var(--accent-secondary);"></i> Gemini AI Advisor</h2>
-                        <p class="panel-sub">Synthesizes your Finance, Habits, Todos &amp; live Nepal IPOs, and sends recommendations to your iPhone.</p>
-                    </div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                        <span class="chip" id="aiStatusChip">Checking...</span>
-                        <button type="button" class="btn btn-primary btn-sm" id="aiRunBtn">
-                            <i class="ri-magic-line"></i> Analyze &amp; Notify iPhone
-                        </button>
-                    </div>
-                </div>
-                <div id="aiAdvisorBody" style="margin-top:14px;font-size:0.9rem;color:var(--text-secondary);">Loading AI Advisor...</div>
             </div>
 
             <div class="grid-2" style="margin-top:22px;">
@@ -1954,20 +1851,20 @@
             </div>
         </section>
 
-        <!-- TAB 6: FINANCE (iPhone Apple Notes + Bank/eSewa Shortcut Sync) -->
+        <!-- TAB 6: FINANCE (iPhone Apple Notes Shortcut Sync) -->
         <section class="tab-panel" id="tab-finance">
             <div class="stats-row">
                 <div class="stat-box">
-                    <small id="finStatMonthLabel">Month Expense</small>
-                    <strong id="finStatMonthTotal" style="font-size:1.5rem;color:var(--rose);">Rs 0</strong>
+                    <small id="finStatMonthLabel">Latest Month</small>
+                    <strong id="finStatMonthTotal" style="font-size:1.55rem;">Rs 0</strong>
                 </div>
                 <div class="stat-box">
-                    <small>Month Income</small>
-                    <strong id="finStatMonthIncome" style="font-size:1.5rem;color:#22c55e;">Rs 0</strong>
+                    <small>Total Tracked</small>
+                    <strong id="finStatTotal" style="font-size:1.55rem;">Rs 0</strong>
                 </div>
                 <div class="stat-box">
-                    <small>Net Balance</small>
-                    <strong id="finStatNetBalance" style="font-size:1.5rem;">Rs 0</strong>
+                    <small>Monthly Average</small>
+                    <strong id="finStatAvg" style="font-size:1.55rem;">Rs 0</strong>
                 </div>
                 <div class="stat-box">
                     <small>Unhealthy Flags</small>
@@ -1975,19 +1872,15 @@
                 </div>
             </div>
 
-            <!-- Collective Spend & Income Graph -->
+            <!-- Collective Spend Graph -->
             <div class="panel-card">
                 <div class="panel-head-row">
                     <div>
-                        <h2>Collective Cashflow Graph</h2>
-                        <p class="panel-sub">Total expenses, income, and net balance per Bikram Sambat month or day.</p>
+                        <h2>Collective Spending Graph</h2>
+                        <p class="panel-sub">Total money spent per Bikram Sambat month or day (no category breakdown).</p>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                         <span class="chip" id="finLastSyncedChip">Waiting for Shortcut sync</span>
-                        <div style="display:flex;gap:6px;" id="finSeriesRow">
-                            <button type="button" class="btn btn-soft btn-sm" data-fin-series="expense">Expenses</button>
-                            <button type="button" class="btn btn-outline btn-sm" data-fin-series="income">Income</button>
-                        </div>
                         <div style="display:flex;gap:6px;" id="finModeRow">
                             <button type="button" class="btn btn-soft btn-sm" data-fin-mode="monthly">Monthly</button>
                             <button type="button" class="btn btn-outline btn-sm" data-fin-mode="daily">Daily</button>
@@ -1997,7 +1890,6 @@
                         </button>
                     </div>
                 </div>
-                <div class="fin-summary-strip" id="finTotalsStrip"></div>
                 <div class="fin-chart-box" id="financeMainChart">Loading...</div>
             </div>
 
@@ -2005,7 +1897,7 @@
                 <!-- Unhealthy Eating Habit Alert -->
                 <div class="panel-card" style="margin-bottom:0;">
                     <h2>Eating Habit Check</h2>
-                    <p class="panel-sub">Automatically scans your notes for unhealthy/junk foods and queues alerts for your Scriptable <code>notify.js</code> pipeline.</p>
+                    <p class="panel-sub">Automatically scans your notes for unhealthy/junk foods and pushes alerts to Scriptable Habits on your iPhone.</p>
                     <div class="fin-alert-box is-clean" id="finFoodAlertBox">Loading eating habit summary...</div>
                     <div id="finTopUnhealthyRow" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;"></div>
 
@@ -2023,47 +1915,31 @@
                 <!-- Paste & Sync + Shortcut Setup -->
                 <div style="display:flex;flex-direction:column;gap:22px;">
                     <div class="panel-card" style="margin-bottom:0;">
-                        <h2>Bank &amp; eSewa Auto-Tally</h2>
-                        <p class="panel-sub">Apple Shortcuts SMS/Email Automations send bank &amp; eSewa alerts here to tally income &amp; expenses automatically. You can also test a message below.</p>
-                        <form id="finTxParseForm" style="margin-bottom:14px;">
-                            <div class="fg" style="margin-bottom:8px;">
-                                <label for="finTxPasteInput">Test Bank / eSewa SMS or Email Alert</label>
-                                <textarea id="finTxPasteInput" rows="2" placeholder="e.g., Your A/C XX1234 has been debited by NPR 450.00 via eSewa. Remarks: Lunch"></textarea>
-                            </div>
-                            <button type="submit" class="btn btn-primary btn-sm" id="finTxPasteBtn">
-                                <i class="ri-bank-card-line"></i> Parse &amp; Tally Transaction
-                            </button>
-                        </form>
-                        <div class="fg" style="margin-bottom:0;">
-                            <label for="finTxSyncUrl">Bank / eSewa Transaction Webhook URL</label>
-                            <div class="habit-sync-row">
-                                <input type="text" id="finTxSyncUrl" readonly>
-                                <button type="button" class="btn btn-soft btn-sm" id="copyFinTxUrlBtn">Copy</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="panel-card" style="margin-bottom:0;">
-                        <h2>Paste Apple Notes &amp; Sync Token</h2>
-                        <p class="panel-sub">Paste from your iPhone Notes (<code>Finance</code> folder). Safe to re-paste — duplicates are ignored automatically.</p>
-                        <form id="finPasteForm" style="margin-bottom:14px;">
-                            <div class="fg" style="margin-bottom:8px;">
+                        <h2>Paste &amp; Import Notes</h2>
+                        <p class="panel-sub">Paste directly from your iPhone Notes (<code>Finance</code> folder). Safe to re-paste — duplicates are ignored automatically.</p>
+                        <form id="finPasteForm">
+                            <div class="fg" style="margin-bottom:10px;">
                                 <label for="finPasteInput">Finance Note Text</label>
-                                <textarea id="finPasteInput" rows="3" placeholder="Finance (2083/09)&#10;2083/09/01 &gt; Scooter (RS 1300)&#10;2083/09/07 &gt; Milk (RS60)"></textarea>
+                                <textarea id="finPasteInput" rows="5" placeholder="Finance (2083/09)&#10;2083/09/01 &gt; Scooter (RS 1300)&#10;2083/09/07 &gt; Milk (RS60)"></textarea>
                             </div>
-                            <button type="submit" class="btn btn-outline btn-sm" id="finPasteBtn">
+                            <button type="submit" class="btn btn-primary btn-sm" id="finPasteBtn">
                                 <i class="ri-download-cloud-2-line"></i> Parse &amp; Sync Notes
                             </button>
                         </form>
+                    </div>
+
+                    <div class="panel-card" style="margin-bottom:0;">
+                        <h2>iPhone Shortcut Sync</h2>
+                        <p class="panel-sub">Use these in your daily iPhone Shortcut (reuses your Habits sync token).</p>
                         <div class="fg">
-                            <label for="finSyncUrl">Notes Sync URL</label>
+                            <label for="finSyncUrl">Finance Sync URL</label>
                             <div class="habit-sync-row">
                                 <input type="text" id="finSyncUrl" readonly>
                                 <button type="button" class="btn btn-soft btn-sm" id="copyFinUrlBtn">Copy</button>
                             </div>
                         </div>
                         <div class="fg" style="margin-bottom:0;">
-                            <label for="finSyncToken">Shared Sync Token (Header: <code>X-Finance-Token</code>)</label>
+                            <label for="finSyncToken">Sync Token (Header: <code>X-Finance-Token</code>)</label>
                             <div class="habit-sync-row">
                                 <input type="password" id="finSyncToken" readonly>
                                 <button type="button" class="btn btn-outline btn-sm" id="toggleFinTokenBtn">Show</button>
@@ -2078,18 +1954,11 @@
             <div class="panel-card" style="margin-top:22px;">
                 <div class="panel-head-row">
                     <div>
-                        <h2>Add Expense or Income Manually</h2>
-                        <p class="panel-sub">Quick entry using BS date (<code>YYYY/MM/DD</code>).</p>
+                        <h2>Add Expense Manually</h2>
+                        <p class="panel-sub">Optional quick entry using BS date (<code>YYYY/MM/DD</code>).</p>
                     </div>
                 </div>
                 <form id="finManualForm" class="form-grid" style="align-items:end;">
-                    <div class="fg" style="margin-bottom:0;">
-                        <label for="finManualType">Type</label>
-                        <select id="finManualType">
-                            <option value="expense">Expense (-)</option>
-                            <option value="income">Income (+)</option>
-                        </select>
-                    </div>
                     <div class="fg" style="margin-bottom:0;">
                         <label for="finManualDate">BS Date (YYYY/MM/DD)</label>
                         <input type="text" id="finManualDate" placeholder="2083/09/08" required>
@@ -2098,14 +1967,10 @@
                         <label for="finManualAmount">Amount (Rs)</label>
                         <input type="number" id="finManualAmount" min="0" step="any" placeholder="120" required>
                     </div>
-                    <div class="fg" style="margin-bottom:0;">
-                        <label for="finManualInst">Source / Bank (optional)</label>
-                        <input type="text" id="finManualInst" placeholder="e.g., Cash, eSewa, Nabil">
-                    </div>
                     <div class="fg full" style="margin-bottom:0;display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
                         <div style="flex:1;min-width:220px;">
                             <label for="finManualDesc">Item / Description</label>
-                            <input type="text" id="finManualDesc" placeholder="e.g., Curd, Milk or Stipend / Salary" required>
+                            <input type="text" id="finManualDesc" placeholder="e.g., Curd, Milk" required>
                         </div>
                         <button type="submit" class="btn btn-primary" style="height:42px;">
                             <i class="ri-add-line"></i> Add Entry
@@ -2117,19 +1982,14 @@
             <div class="panel-card">
                 <div class="gd-toolbar">
                     <div>
-                        <h2>Transactions Log <span class="chip" id="finEntriesCountChip" style="margin-left:6px;">0</span></h2>
-                        <p class="panel-sub" style="margin:2px 0 0;">All synced Apple Notes, Bank/eSewa alerts, and manual entries. Deleting an entry prevents it from re-importing.</p>
+                        <h2>Expense Log <span class="chip" id="finEntriesCountChip" style="margin-left:6px;">0</span></h2>
+                        <p class="panel-sub" style="margin:2px 0 0;">All synced entries from Apple Notes. Deleting an entry prevents it from re-importing.</p>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                        <input type="search" class="gd-search" id="finSearchInput" placeholder="Search item, bank, date..." style="min-width:180px;">
+                        <input type="search" class="gd-search" id="finSearchInput" placeholder="Search item or date..." style="min-width:180px;">
                         <select id="finMonthFilter" class="gd-search" style="min-width:140px;flex:0 0 auto;">
                             <option value="">All Months</option>
                         </select>
-                        <div style="display:flex;gap:6px;" id="finTypeFilterRow">
-                            <button type="button" class="btn btn-soft btn-sm" data-fin-type="all">All</button>
-                            <button type="button" class="btn btn-outline btn-sm" data-fin-type="expense">Expense</button>
-                            <button type="button" class="btn btn-outline btn-sm" data-fin-type="income">Income</button>
-                        </div>
                         <button type="button" class="btn btn-outline btn-sm" id="finUnhealthyOnlyBtn" data-active="0">
                             <i class="ri-error-warning-line"></i> Unhealthy Only
                         </button>
@@ -2139,130 +1999,15 @@
             </div>
         </section>
 
-        <!-- TAB 7: TODOS (Two-Way iPhone XR Shortcut Sync + Notifications) -->
-        <section class="tab-panel" id="tab-todos">
-            <div class="stats-row">
-                <div class="stat-box">
-                    <small>Active Todos</small>
-                    <strong id="todoStatActive">0</strong>
-                </div>
-                <div class="stat-box">
-                    <small>High Priority</small>
-                    <strong id="todoStatHigh" style="color:var(--rose);">0</strong>
-                </div>
-                <div class="stat-box">
-                    <small>Due Today / Overdue</small>
-                    <strong id="todoStatDue" style="color:var(--accent-secondary);">0</strong>
-                </div>
-                <div class="stat-box">
-                    <small>Completed</small>
-                    <strong id="todoStatDone">0</strong>
-                </div>
-            </div>
-
-            <div class="grid-2">
-                <div class="panel-card" style="margin-bottom:0;">
-                    <h2>Add Todo</h2>
-                    <p class="panel-sub">High-priority &amp; due/overdue tasks automatically alert you in Admin Notifications and on your iPhone.</p>
-                    <form id="todoAddForm" class="form-grid">
-                        <div class="fg full">
-                            <label for="todoTitleInput">Task Title</label>
-                            <input type="text" id="todoTitleInput" placeholder="e.g., Apply for upcoming IPO on MeroShare" required>
-                        </div>
-                        <div class="fg">
-                            <label for="todoDueInput">Due Date (optional)</label>
-                            <input type="date" id="todoDueInput">
-                        </div>
-                        <div class="fg">
-                            <label for="todoPriorityInput">Priority</label>
-                            <select id="todoPriorityInput">
-                                <option value="normal">Normal</option>
-                                <option value="high">High</option>
-                                <option value="low">Low</option>
-                            </select>
-                        </div>
-                        <div class="fg full">
-                            <label for="todoNotesInput">Notes (optional)</label>
-                            <textarea id="todoNotesInput" rows="2" placeholder="Optional details..."></textarea>
-                        </div>
-                        <div class="fg full" style="margin-bottom:0;">
-                            <button type="submit" class="btn btn-primary" id="todoAddBtn">
-                                <i class="ri-add-line"></i> Add Todo
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                <div class="panel-card" style="margin-bottom:0;">
-                    <div class="panel-head-row" style="margin-bottom:10px;">
-                        <div>
-                            <h2>iPhone XR Two-Way Sync</h2>
-                            <p class="panel-sub">Connect Apple Shortcuts &amp; Reminders so changes sync both ways.</p>
-                        </div>
-                        <span class="chip" id="todoLastSyncedChip">Waiting for sync</span>
-                    </div>
-                    <div class="fg">
-                        <label for="todoSyncUrl">Todo Sync URL (<code>GET</code> pull / <code>POST</code> push &amp; merge)</label>
-                        <div class="habit-sync-row">
-                            <input type="text" id="todoSyncUrl" readonly>
-                            <button type="button" class="btn btn-soft btn-sm" id="copyTodoUrlBtn">Copy</button>
-                        </div>
-                    </div>
-                    <div class="fg">
-                        <label for="todoSyncToken">Shared Sync Token (Header: <code>X-Todo-Token</code>)</label>
-                        <div class="habit-sync-row">
-                            <input type="password" id="todoSyncToken" readonly>
-                            <button type="button" class="btn btn-outline btn-sm" id="toggleTodoTokenBtn">Show</button>
-                            <button type="button" class="btn btn-soft btn-sm" id="copyTodoTokenBtn">Copy</button>
-                        </div>
-                    </div>
-                    <p style="font-size:0.8rem;color:var(--text-muted);line-height:1.5;">
-                        <strong>Quick Shortcut Tip:</strong> Send JSON <code>{"title": "..."}</code> to add a task, or <code>{"items": [...], "deletedIds": [...]}</code> for full two-way sync. <code>GET /api/todos/sync</code> returns <code>activeTitles</code> ready for Apple Reminders!
-                    </p>
-                </div>
-            </div>
-
-            <div class="panel-card" style="margin-top:22px;">
-                <div class="gd-toolbar">
-                    <div>
-                        <h2>Your Todos <span class="chip" id="todoCountChip" style="margin-left:6px;">0</span></h2>
-                        <p class="panel-sub" style="margin:2px 0 0;">Check items off here — they sync back to your iPhone on the next Shortcut run.</p>
-                    </div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                        <input type="search" class="gd-search" id="todoSearchInput" placeholder="Search todos..." style="min-width:170px;">
-                        <button type="button" class="btn btn-outline btn-sm" id="todoClearDoneBtn">
-                            <i class="ri-delete-bin-line"></i> Clear Completed
-                        </button>
-                        <button type="button" class="btn btn-outline btn-sm" id="todoRefreshBtn">
-                            <i class="ri-refresh-line"></i> Refresh
-                        </button>
-                    </div>
-                </div>
-
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;" id="todoFilterRow">
-                    <button type="button" class="btn btn-soft btn-sm" data-todo-filter="all">All</button>
-                    <button type="button" class="btn btn-outline btn-sm" data-todo-filter="active">Active</button>
-                    <button type="button" class="btn btn-outline btn-sm" data-todo-filter="high">High Priority</button>
-                    <button type="button" class="btn btn-outline btn-sm" data-todo-filter="due">Due / Overdue</button>
-                    <button type="button" class="btn btn-outline btn-sm" data-todo-filter="completed">Completed</button>
-                </div>
-
-                <div id="todosList" class="item-list">Loading todos...</div>
-            </div>
-        </section>
-
-        <!-- TAB 8: NOTIFICATIONS -->
+        <!-- TAB 7: NOTIFICATIONS -->
         <section class="tab-panel" id="tab-notifications">
             <div class="panel-card">
                 <div class="gd-toolbar">
                     <div>
                         <h2 style="font-family:'Space Grotesk',sans-serif;font-size:1.3rem;">Notifications <span class="chip unread" id="notifSummaryChip" style="margin-left:6px;display:none;">0 unread</span></h2>
-                        <p class="panel-sub" style="margin:2px 0 0;">Messages, GreatDoctor lessons, Todos, Bank/eSewa Finance alerts, and Gemini AI recommendations — also delivered to your iPhone via <code>notify.js</code>.</p>
+                        <p class="panel-sub" style="margin:2px 0 0;">New contact messages and GreatDoctor lesson alerts. Opening an unread item marks it as read automatically.</p>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button type="button" class="btn btn-outline btn-sm" id="notifTestPushBtn">
-                            <i class="ri-notification-badge-line"></i> Test iPhone Push
-                        </button>
                         <button type="button" class="btn btn-primary btn-sm" id="notifReadAllBtn">
                             <i class="ri-check-double-line"></i> Read All
                         </button>
@@ -2277,9 +2022,6 @@
                     <button type="button" class="btn btn-outline btn-sm" data-notif-filter="unread">Unread</button>
                     <button type="button" class="btn btn-outline btn-sm" data-notif-filter="contact">Messages</button>
                     <button type="button" class="btn btn-outline btn-sm" data-notif-filter="greatdoctor">GreatDoctor</button>
-                    <button type="button" class="btn btn-outline btn-sm" data-notif-filter="todo">Todos</button>
-                    <button type="button" class="btn btn-outline btn-sm" data-notif-filter="finance">Finance</button>
-                    <button type="button" class="btn btn-outline btn-sm" data-notif-filter="ai_advisor">AI Advisor</button>
                 </div>
 
                 <div id="notificationsList" class="notif-list">Loading notifications...</div>
@@ -2367,14 +2109,12 @@
             greatdoctor: 'GreatDoctor',
             habits: 'Habits',
             finance: 'Finance',
-            todos: 'Todos',
             notifications: 'Notifications'
         };
         const validTabs = Object.keys(pageTitles);
         let gdLoaded = false;
         let habitsLoaded = false;
         let financeLoaded = false;
-        let todosLoaded = false;
         let notifLoaded = false;
         let activeTab = 'overview';
         let activeGdSub = localStorage.getItem('admin_gd_subtab') || 'lessons';
@@ -2439,9 +2179,6 @@
                 } else if (tab === 'finance' && !financeLoaded) {
                     financeLoaded = true;
                     loadFinance();
-                } else if (tab === 'todos' && !todosLoaded) {
-                    todosLoaded = true;
-                    loadTodos();
                 } else if (tab === 'notifications') {
                     notifLoaded = true;
                     loadNotifications();
@@ -2550,29 +2287,17 @@
                     : (data.stats.unread_contacts || 0);
                 updateNotifBadges(unreadNotifs);
 
-                const todoBadge = document.getElementById('todoNavBadge');
-                if (todoBadge && typeof data.stats.pending_todos === 'number') {
-                    if (data.stats.pending_todos > 0) {
-                        todoBadge.textContent = String(data.stats.pending_todos);
-                        todoBadge.style.display = 'inline-flex';
-                    } else {
-                        todoBadge.style.display = 'none';
-                    }
-                }
-
                 const subEl = document.getElementById('greetingSubtitle');
                 if (subEl) {
                     const msgCount = data.stats.unread_contacts || 0;
                     const gdCount = data.stats.unread_greatdoctor || 0;
-                    const qCount = data.stats.unread_queue || 0;
-                    if (msgCount === 0 && gdCount === 0 && qCount === 0) {
+                    if (msgCount === 0 && gdCount === 0) {
                         subEl.textContent = "You're all caught up! Check the Nepali calendar and upcoming IPOs below.";
                     } else {
                         const parts = [];
                         if (msgCount > 0) parts.push(`${msgCount} unread message${msgCount === 1 ? '' : 's'}`);
-                        if (gdCount > 0) parts.push(`${gdCount} GreatDoctor lesson${gdCount === 1 ? '' : 's'}`);
-                        if (qCount > 0) parts.push(`${qCount} alert${qCount === 1 ? '' : 's'}`);
-                        subEl.textContent = `You have ${parts.join(', ')}.`;
+                        if (gdCount > 0) parts.push(`${gdCount} unread GreatDoctor lesson${gdCount === 1 ? '' : 's'}`);
+                        subEl.textContent = `You have ${parts.join(' and ')}.`;
                     }
                 }
 
@@ -3031,9 +2756,6 @@
                 if (notifFilter === 'unread') return !n.is_read;
                 if (notifFilter === 'contact') return n.type === 'contact';
                 if (notifFilter === 'greatdoctor') return n.type === 'greatdoctor';
-                if (notifFilter === 'todo') return n.type === 'todo';
-                if (notifFilter === 'finance') return n.type === 'finance' || n.type === 'food_alert';
-                if (notifFilter === 'ai_advisor') return n.type === 'ai_advisor';
                 return true;
             });
 
@@ -3049,23 +2771,8 @@
                 const key = notifKey(n);
                 const isOpen = expandedNotifKeys.has(key);
                 const isContact = n.type === 'contact';
-                const isGd = n.type === 'greatdoctor';
-                const isTodo = n.type === 'todo';
-                const isFin = n.type === 'finance' || n.type === 'food_alert';
-                const isAi = n.type === 'ai_advisor';
-                const iconClass = isContact ? 'ri-mail-line'
-                    : isGd ? 'ri-stethoscope-line'
-                    : isTodo ? 'ri-checkbox-multiple-line'
-                    : isFin ? 'ri-wallet-3-line'
-                    : isAi ? 'ri-sparkling-2-line'
-                    : 'ri-notification-3-line';
-                const typeLabel = isContact ? 'Message'
-                    : isGd ? 'GreatDoctor'
-                    : isTodo ? 'Todo'
-                    : n.type === 'food_alert' ? 'Food Alert'
-                    : isFin ? 'Finance'
-                    : isAi ? 'AI Advisor'
-                    : 'System';
+                const iconClass = isContact ? 'ri-mail-line' : 'ri-stethoscope-line';
+                const typeLabel = isContact ? 'Message' : 'GreatDoctor';
                 const vidUrl = safeHref(n.video_url || '');
 
                 return `
@@ -3092,11 +2799,8 @@
                         <div class="notif-actions">
                             ${isContact && n.email ? `<a class="btn btn-primary btn-sm" href="mailto:${esc(n.email)}?subject=${encodeURIComponent('Re: ' + (n.topic || 'Your message'))}"><i class="ri-mail-send-line"></i> Email Reply</a>` : ''}
                             ${isContact ? `<button type="button" class="btn btn-soft btn-sm" onclick="setActiveTabFromNotif('contacts')"><i class="ri-inbox-line"></i> Open in Contacts</button>` : ''}
-                            ${isGd && vidUrl ? `<a class="btn btn-primary btn-sm" href="${esc(vidUrl)}" target="_blank" rel="noopener noreferrer"><i class="ri-youtube-fill"></i> Watch Lecture</a>` : ''}
-                            ${isGd ? `<button type="button" class="btn btn-soft btn-sm" onclick="setActiveTabFromNotif('greatdoctor')"><i class="ri-stethoscope-line"></i> Open GreatDoctor</button>` : ''}
-                            ${isTodo ? `<button type="button" class="btn btn-soft btn-sm" onclick="setActiveTabFromNotif('todos')"><i class="ri-checkbox-multiple-line"></i> Open Todos</button>` : ''}
-                            ${isFin ? `<button type="button" class="btn btn-soft btn-sm" onclick="setActiveTabFromNotif('finance')"><i class="ri-wallet-3-line"></i> Open Finance</button>` : ''}
-                            ${isAi ? `<button type="button" class="btn btn-soft btn-sm" onclick="setActiveTabFromNotif('overview')"><i class="ri-sparkling-2-line"></i> Open AI Advisor</button>` : ''}
+                            ${!isContact && vidUrl ? `<a class="btn btn-primary btn-sm" href="${esc(vidUrl)}" target="_blank" rel="noopener noreferrer"><i class="ri-youtube-fill"></i> Watch Lecture</a>` : ''}
+                            ${!isContact ? `<button type="button" class="btn btn-soft btn-sm" onclick="setActiveTabFromNotif('greatdoctor')"><i class="ri-stethoscope-line"></i> Open GreatDoctor</button>` : ''}
                         </div>
                     </div>
                 </article>`;
@@ -3132,12 +2836,10 @@
                             body: JSON.stringify({ status: 'read' })
                         });
                         loadContacts();
-                    } else if (type === 'greatdoctor') {
+                    } else {
                         const res = await api(`/api/admin/greatdoctor/lessons/${id}/read`, { method: 'POST' });
                         applyGdStats(res.stats);
                         if (gdLoaded) loadGdLessons();
-                    } else {
-                        await api(`/api/admin/notifications/queue/${encodeURIComponent(id)}/read`, { method: 'POST' });
                     }
                     loadOverview();
                 } catch (err) {
@@ -3192,33 +2894,11 @@
             showToast('Notifications refreshed.');
         });
 
-        document.getElementById('notifTestPushBtn')?.addEventListener('click', async () => {
-            const btn = document.getElementById('notifTestPushBtn');
-            btn.disabled = true;
-            try {
-                await api('/api/admin/notifications/test-push', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        title: 'Test Alert from Dashboard',
-                        body: 'Your Scriptable notify.js pipeline is working!'
-                    })
-                });
-                await loadNotifications();
-                loadOverview();
-                showToast('Test notification queued! Run notify.js on iPhone to receive it.');
-            } catch (err) {
-                showToast(err.message);
-            } finally {
-                btn.disabled = false;
-            }
-        });
-
         // Initial load + restore exact tab on reload
         loadOverview();
         loadDashboardWidgets(false);
         financeLoaded = true;
         loadFinance();
-        loadAiAdvisor();
         loadArticles();
         loadTreatments();
         loadContacts();
@@ -3966,18 +3646,14 @@
                 document.getElementById('habitSyncToken').value = data.syncToken;
                 const finTok = document.getElementById('finSyncToken');
                 if (finTok) finTok.value = data.syncToken;
-                const todoTok = document.getElementById('todoSyncToken');
-                if (todoTok) todoTok.value = data.syncToken;
                 showToast('New sync token generated.');
             } catch (err) { showToast(err.message); }
         });
 
-        // ==================== FINANCE (APPLE NOTES + BANK/ESEWA SYNC) ====================
+        // ==================== FINANCE (APPLE NOTES SHORTCUT SYNC) ====================
         let financeState = null;
         let ovFinMode = 'monthly';
         let finMainMode = 'monthly';
-        let finMainSeries = 'expense';
-        let finTypeFilter = 'all';
         let finUnhealthyOnly = false;
 
         function fmtRs(val) {
@@ -3986,7 +3662,7 @@
             return 'Rs ' + rounded.toLocaleString(undefined, { maximumFractionDigits: 2 });
         }
 
-        function renderCollectiveSpendChart(containerId, mode, seriesKey = 'expense') {
+        function renderCollectiveSpendChart(containerId, mode) {
             const box = document.getElementById(containerId);
             if (!box || !financeState) return;
 
@@ -3995,27 +3671,24 @@
                 : (financeState.monthly || []);
 
             if (!series.length) {
-                box.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem;text-align:center;padding:30px 10px;">No entries synced yet. Paste your Finance notes, test a bank/eSewa alert, or run your iPhone Shortcut to populate this graph.</p>';
+                box.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem;text-align:center;padding:30px 10px;">No expenses synced yet. Paste your Finance notes or run your iPhone Shortcut to populate this graph.</p>';
                 return;
             }
 
-            const isIncome = seriesKey === 'income';
-            const getVal = p => Number(isIncome ? (p.income || 0) : (p.expense ?? p.total ?? 0)) || 0;
-            const maxVal = Math.max(...series.map(getVal), 1);
+            const maxVal = Math.max(...series.map(p => Number(p.total) || 0), 1);
             const barsHtml = series.map(p => {
-                const val = getVal(p);
-                const heightPct = val > 0 ? Math.max(4, Math.round((val / maxVal) * 100)) : 2;
+                const total = Number(p.total) || 0;
+                const heightPct = Math.max(3, Math.round((total / maxVal) * 100));
                 const mainLbl = mode === 'daily' ? p.date.slice(5) : (p.label || p.month);
                 const subLbl = mode === 'daily' ? p.date.slice(0, 4) : `${p.count} item${p.count === 1 ? '' : 's'}`;
                 const titleTxt = mode === 'daily'
-                    ? `${p.date}: ${isIncome ? 'Income' : 'Expense'} ${fmtRs(val)}`
-                    : `${p.label} (${p.month}): Expense ${fmtRs(p.expense ?? p.total ?? 0)} | Income ${fmtRs(p.income || 0)} | Net ${fmtRs(p.net || 0)}`;
-                const fillClass = isIncome ? 'is-income' : (mode === 'daily' ? 'is-daily' : '');
+                    ? `${p.date}: ${fmtRs(total)}`
+                    : `${p.label} (${p.month}): ${fmtRs(total)} across ${p.count} entries`;
                 return `
                     <div class="fin-bar-col" title="${esc(titleTxt)}">
-                        <span class="fin-bar-val">${esc(Math.round(val).toLocaleString())}</span>
+                        <span class="fin-bar-val">${esc(Math.round(total).toLocaleString())}</span>
                         <div class="fin-bar-track">
-                            <div class="fin-bar-fill ${fillClass}" style="height:${heightPct}%;"></div>
+                            <div class="fin-bar-fill ${mode === 'daily' ? 'is-daily' : ''}" style="height:${heightPct}%;"></div>
                         </div>
                         <span class="fin-bar-lbl">${esc(mainLbl)}</span>
                         <span class="fin-bar-sub">${esc(subLbl)}</span>
@@ -4030,10 +3703,8 @@
                 const data = await api('/api/admin/finance');
                 financeState = data.finance;
                 const urlInput = document.getElementById('finSyncUrl');
-                const txUrlInput = document.getElementById('finTxSyncUrl');
                 const tokInput = document.getElementById('finSyncToken');
                 if (urlInput) urlInput.value = data.syncUrl || (window.location.origin + '/api/finance/sync');
-                if (txUrlInput) txUrlInput.value = data.txSyncUrl || (window.location.origin + '/api/finance/transaction');
                 if (tokInput && data.syncToken) tokInput.value = data.syncToken;
                 renderFinance();
             } catch (err) {
@@ -4047,54 +3718,37 @@
         function renderFinance() {
             if (!financeState) return;
             const stats = financeState.stats || {};
-            const mExp = stats.currentMonthExpense ?? stats.currentMonthTotal ?? 0;
-            const mInc = stats.currentMonthIncome ?? 0;
-            const netBal = stats.netBalance ?? (stats.totalIncome || 0) - (stats.totalExpense || stats.totalSpent || 0);
 
             // Overview KPIs + graph
             const ovKpis = document.getElementById('ovFinKpis');
             if (ovKpis) {
                 ovKpis.innerHTML = `
                     <div class="fin-kpi">
-                        <small>${esc(stats.currentMonthLabel || 'Latest Month')} Expense</small>
-                        <strong style="color:var(--rose);">${esc(fmtRs(mExp))}</strong>
+                        <small>${esc(stats.currentMonthLabel || 'Latest Month')}</small>
+                        <strong>${esc(fmtRs(stats.currentMonthTotal || 0))}</strong>
                     </div>
                     <div class="fin-kpi">
-                        <small>Month Income</small>
-                        <strong style="color:#22c55e;">${esc(fmtRs(mInc))}</strong>
+                        <small>Total Tracked</small>
+                        <strong>${esc(fmtRs(stats.totalSpent || 0))}</strong>
                     </div>
                     <div class="fin-kpi">
-                        <small>Net Balance</small>
-                        <strong style="color:${netBal >= 0 ? 'var(--accent)' : 'var(--rose)'};">${esc(fmtRs(netBal))}</strong>
+                        <small>Monthly Avg</small>
+                        <strong>${esc(fmtRs(stats.avgMonthlySpend || 0))}</strong>
                     </div>
                     <div class="fin-kpi">
                         <small>Entries</small>
                         <strong>${Number(stats.totalEntries || 0)}</strong>
                     </div>`;
             }
-            renderCollectiveSpendChart('overviewFinanceChart', ovFinMode, 'expense');
+            renderCollectiveSpendChart('overviewFinanceChart', ovFinMode);
 
-            // Finance tab stats + summary strip + graph
+            // Finance tab stats + graph
             const ml = document.getElementById('finStatMonthLabel');
-            if (ml) ml.textContent = stats.currentMonth ? `${stats.currentMonthLabel} Expense` : 'Month Expense';
-            document.getElementById('finStatMonthTotal').textContent = fmtRs(mExp);
-            const incEl = document.getElementById('finStatMonthIncome');
-            if (incEl) incEl.textContent = fmtRs(mInc);
-            const netEl = document.getElementById('finStatNetBalance');
-            if (netEl) {
-                netEl.textContent = fmtRs(netBal);
-                netEl.style.color = netBal >= 0 ? 'var(--accent)' : 'var(--rose)';
-            }
+            if (ml) ml.textContent = stats.currentMonth ? `${stats.currentMonthLabel} (${stats.currentMonth})` : 'Latest Month';
+            document.getElementById('finStatMonthTotal').textContent = fmtRs(stats.currentMonthTotal || 0);
+            document.getElementById('finStatTotal').textContent = fmtRs(stats.totalSpent || 0);
+            document.getElementById('finStatAvg').textContent = fmtRs(stats.avgMonthlySpend || 0);
             document.getElementById('finStatUnhealthy').textContent = String(stats.unhealthyMonthCount ?? 0);
-
-            const strip = document.getElementById('finTotalsStrip');
-            if (strip) {
-                strip.innerHTML = `
-                    <div class="fin-kpi"><small>All-Time Expense</small><strong style="color:var(--rose);">${esc(fmtRs(stats.totalExpense ?? stats.totalSpent ?? 0))}</strong></div>
-                    <div class="fin-kpi"><small>All-Time Income</small><strong style="color:#22c55e;">${esc(fmtRs(stats.totalIncome ?? 0))}</strong></div>
-                    <div class="fin-kpi"><small>Avg Monthly Expense</small><strong>${esc(fmtRs(stats.avgMonthlyExpense ?? stats.avgMonthlySpend ?? 0))}</strong></div>
-                    <div class="fin-kpi"><small>Bank / eSewa Logs</small><strong>${Number(stats.bankTxCount || 0)}</strong></div>`;
-            }
 
             const syncChip = document.getElementById('finLastSyncedChip');
             if (syncChip) {
@@ -4106,7 +3760,7 @@
                     syncChip.className = 'chip primary-star';
                 }
             }
-            renderCollectiveSpendChart('financeMainChart', finMainMode, finMainSeries);
+            renderCollectiveSpendChart('financeMainChart', finMainMode);
 
             // Eating habit alert box
             const alertBox = document.getElementById('finFoodAlertBox');
@@ -4121,7 +3775,7 @@
                             <span class="chip unread" style="margin-left:auto;">${Number(foodAlert.monthUnhealthyDays || 0)} day(s) in ${esc(foodAlert.bsMonth)}</span>
                         </div>
                         <p style="font-size:0.9rem;color:var(--text-primary);line-height:1.55;">${esc(foodAlert.body)}</p>
-                        <small style="display:block;margin-top:8px;color:var(--text-secondary);">Queued automatically for your iPhone Scriptable notify.js pipeline.</small>`;
+                        <small style="display:block;margin-top:8px;color:var(--text-secondary);">Automatically delivered to your iPhone Scriptable Habits script when online.</small>`;
                 } else {
                     alertBox.className = 'fin-alert-box is-clean';
                     alertBox.innerHTML = `
@@ -4167,12 +3821,10 @@
             const all = financeState.entries || [];
 
             const filtered = all.filter(e => {
-                const eType = e.type === 'income' ? 'income' : 'expense';
                 if (mFilter && e.bsMonth !== mFilter) return false;
-                if (finTypeFilter !== 'all' && eType !== finTypeFilter) return false;
                 if (finUnhealthyOnly && !e.isUnhealthy) return false;
                 if (q) {
-                    const hay = `${e.bsDate} ${e.description} ${e.institution || ''} ${eType} ${(e.unhealthyItems || []).join(' ')}`.toLowerCase();
+                    const hay = `${e.bsDate} ${e.description} ${(e.unhealthyItems || []).join(' ')}`.toLowerCase();
                     if (!hay.includes(q)) return false;
                 }
                 return true;
@@ -4180,40 +3832,33 @@
 
             if (chip) chip.textContent = `${filtered.length}${filtered.length !== all.length ? '/' + all.length : ''}`;
             if (!filtered.length) {
-                box.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem;">No transactions match this filter.</p>';
+                box.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem;">No expenses match this filter.</p>';
                 return;
             }
 
-            box.innerHTML = filtered.map(e => {
-                const isIncome = e.type === 'income';
-                const rowClass = isIncome ? 'is-income' : (e.isUnhealthy ? 'is-unhealthy' : '');
-                const sign = isIncome ? '+' : '-';
-                return `
-                <div class="fin-entry-row ${rowClass}">
+            box.innerHTML = filtered.map(e => `
+                <div class="fin-entry-row ${e.isUnhealthy ? 'is-unhealthy' : ''}">
                     <div style="min-width:0;flex:1;">
                         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                             <span class="chip" style="font-size:0.68rem;">${esc(e.bsDate)}</span>
-                            <span class="chip ${isIncome ? '' : 'unread'}" style="font-size:0.64rem;${isIncome ? 'color:#22c55e;border-color:rgba(34,197,94,0.4);' : ''}">${isIncome ? 'Income' : 'Expense'}</span>
-                            ${e.institution ? `<span class="chip primary-star" style="font-size:0.64rem;">${esc(e.institution)}</span>` : ''}
                             <strong>${esc(e.description)}</strong>
                             ${e.isUnhealthy ? `<span class="chip unread">Unhealthy: ${esc((e.unhealthyItems || []).join(', '))}</span>` : ''}
                         </div>
                     </div>
                     <div style="display:flex;align-items:center;gap:10px;">
-                        <span class="fin-amount ${isIncome ? 'is-income' : 'is-expense'}">${sign}${esc(fmtRs(e.amount))}</span>
+                        <span class="fin-amount">${esc(fmtRs(e.amount))}</span>
                         <button type="button" class="btn btn-danger btn-sm" onclick="deleteFinanceEntry('${esc(e.id)}')">Delete</button>
                     </div>
-                </div>`;
-            }).join('');
+                </div>`).join('');
         }
 
         window.deleteFinanceEntry = async function(id) {
-            if (!confirm('Delete this transaction entry? It will not be re-imported by future Shortcut syncs.')) return;
+            if (!confirm('Delete this expense entry? It will not be re-imported by future Shortcut syncs.')) return;
             try {
                 const data = await api('/api/admin/finance/entries/' + encodeURIComponent(id), { method: 'DELETE' });
                 financeState = data.finance;
                 renderFinance();
-                showToast('Entry deleted.');
+                showToast('Expense deleted.');
             } catch (err) { showToast(err.message); }
         };
 
@@ -4223,17 +3868,7 @@
                 document.querySelectorAll('#ovFinModeRow button').forEach(b => {
                     b.className = b === btn ? 'btn btn-soft btn-sm' : 'btn btn-outline btn-sm';
                 });
-                renderCollectiveSpendChart('overviewFinanceChart', ovFinMode, 'expense');
-            });
-        });
-
-        document.querySelectorAll('#finSeriesRow button').forEach(btn => {
-            btn.addEventListener('click', () => {
-                finMainSeries = btn.dataset.finSeries;
-                document.querySelectorAll('#finSeriesRow button').forEach(b => {
-                    b.className = b === btn ? 'btn btn-soft btn-sm' : 'btn btn-outline btn-sm';
-                });
-                renderCollectiveSpendChart('financeMainChart', finMainMode, finMainSeries);
+                renderCollectiveSpendChart('overviewFinanceChart', ovFinMode);
             });
         });
 
@@ -4243,17 +3878,7 @@
                 document.querySelectorAll('#finModeRow button').forEach(b => {
                     b.className = b === btn ? 'btn btn-soft btn-sm' : 'btn btn-outline btn-sm';
                 });
-                renderCollectiveSpendChart('financeMainChart', finMainMode, finMainSeries);
-            });
-        });
-
-        document.querySelectorAll('#finTypeFilterRow button').forEach(btn => {
-            btn.addEventListener('click', () => {
-                finTypeFilter = btn.dataset.finType;
-                document.querySelectorAll('#finTypeFilterRow button').forEach(b => {
-                    b.className = b === btn ? 'btn btn-soft btn-sm' : 'btn btn-outline btn-sm';
-                });
-                renderFinanceEntries();
+                renderCollectiveSpendChart('financeMainChart', finMainMode);
             });
         });
 
@@ -4269,31 +3894,6 @@
             const btn = e.currentTarget;
             btn.className = finUnhealthyOnly ? 'btn btn-soft btn-sm' : 'btn btn-outline btn-sm';
             renderFinanceEntries();
-        });
-
-        document.getElementById('finTxParseForm')?.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const message = document.getElementById('finTxPasteInput').value.trim();
-            if (!message) return;
-            const btn = document.getElementById('finTxPasteBtn');
-            btn.disabled = true;
-            try {
-                const data = await api('/api/admin/finance/parse-transaction', {
-                    method: 'POST',
-                    body: JSON.stringify({ message })
-                });
-                financeState = data.finance;
-                document.getElementById('finTxPasteInput').value = '';
-                renderFinance();
-                const ent = data.entry;
-                showToast(data.inserted
-                    ? `Logged ${ent.type}: Rs ${ent.amount} (${ent.institution})`
-                    : `Already logged: Rs ${ent.amount} (${ent.institution})`);
-            } catch (err) {
-                showToast(err.message);
-            } finally {
-                btn.disabled = false;
-            }
         });
 
         document.getElementById('finPasteForm')?.addEventListener('submit', async (e) => {
@@ -4320,22 +3920,19 @@
 
         document.getElementById('finManualForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const entryType = document.getElementById('finManualType').value;
             const bsDate = document.getElementById('finManualDate').value.trim();
             const amount = document.getElementById('finManualAmount').value;
-            const institution = document.getElementById('finManualInst').value.trim();
             const description = document.getElementById('finManualDesc').value.trim();
             try {
                 const data = await api('/api/admin/finance/entries', {
                     method: 'POST',
-                    body: JSON.stringify({ entryType, bsDate, amount, institution, description })
+                    body: JSON.stringify({ bsDate, amount, description })
                 });
                 financeState = data.finance;
                 document.getElementById('finManualDesc').value = '';
                 document.getElementById('finManualAmount').value = '';
-                document.getElementById('finManualInst').value = '';
                 renderFinance();
-                showToast(entryType === 'income' ? 'Income added.' : 'Expense added.');
+                showToast('Expense added.');
             } catch (err) { showToast(err.message); }
         });
 
@@ -4353,10 +3950,6 @@
             } catch (err) { showToast(err.message); }
         });
 
-        document.getElementById('copyFinTxUrlBtn')?.addEventListener('click', async () => {
-            const val = document.getElementById('finTxSyncUrl').value;
-            try { await navigator.clipboard.writeText(val); showToast('Transaction Sync URL copied!'); } catch (e) { showToast('Copy failed.'); }
-        });
         document.getElementById('copyFinUrlBtn')?.addEventListener('click', async () => {
             const val = document.getElementById('finSyncUrl').value;
             try { await navigator.clipboard.writeText(val); showToast('Finance Sync URL copied!'); } catch (e) { showToast('Copy failed.'); }
@@ -4371,274 +3964,6 @@
             const show = input.type === 'password';
             input.type = show ? 'text' : 'password';
             btn.textContent = show ? 'Hide' : 'Show';
-        });
-
-        // ==================== TODOS (TWO-WAY IPHONE XR SYNC) ====================
-        let todosState = null;
-        let todoFilter = 'all';
-
-        async function loadTodos() {
-            try {
-                const data = await api('/api/admin/todos');
-                todosState = data.todos;
-                const urlInput = document.getElementById('todoSyncUrl');
-                const tokInput = document.getElementById('todoSyncToken');
-                if (urlInput) urlInput.value = data.syncUrl || (window.location.origin + '/api/todos/sync');
-                if (tokInput && data.syncToken) tokInput.value = data.syncToken;
-                renderTodos();
-            } catch (err) {
-                const box = document.getElementById('todosList');
-                if (box) box.innerHTML = `<p style="color:var(--rose);font-size:0.9rem;">${esc(err.message)}</p>`;
-            }
-        }
-
-        function renderTodos() {
-            if (!todosState) return;
-            const stats = todosState.stats || {};
-            document.getElementById('todoStatActive').textContent = String(stats.active ?? 0);
-            document.getElementById('todoStatHigh').textContent = String(stats.highPriority ?? 0);
-            document.getElementById('todoStatDue').textContent = String((stats.dueToday || 0) + (stats.overdue || 0));
-            document.getElementById('todoStatDone').textContent = String(stats.completed ?? 0);
-
-            const todoBadge = document.getElementById('todoNavBadge');
-            if (todoBadge) {
-                if ((stats.active || 0) > 0) {
-                    todoBadge.textContent = String(stats.active);
-                    todoBadge.style.display = 'inline-flex';
-                } else {
-                    todoBadge.style.display = 'none';
-                }
-            }
-
-            const syncChip = document.getElementById('todoLastSyncedChip');
-            if (syncChip) {
-                if (todosState.lastSyncedAt) {
-                    syncChip.textContent = `Synced: ${fmtDateTime(todosState.lastSyncedAt)}`;
-                    syncChip.className = 'chip';
-                } else {
-                    syncChip.textContent = 'Waiting for sync';
-                    syncChip.className = 'chip primary-star';
-                }
-            }
-
-            const box = document.getElementById('todosList');
-            const chip = document.getElementById('todoCountChip');
-            if (!box) return;
-            const q = (document.getElementById('todoSearchInput')?.value || '').trim().toLowerCase();
-            const all = todosState.items || [];
-            const filtered = all.filter(t => {
-                if (todoFilter === 'active' && t.completed) return false;
-                if (todoFilter === 'completed' && !t.completed) return false;
-                if (todoFilter === 'high' && (t.completed || t.priority !== 'high')) return false;
-                if (todoFilter === 'due' && (t.completed || (!t.isDueToday && !t.isOverdue))) return false;
-                if (q) {
-                    const hay = `${t.title} ${t.notes || ''} ${t.dueDate || ''}`.toLowerCase();
-                    if (!hay.includes(q)) return false;
-                }
-                return true;
-            });
-
-            if (chip) chip.textContent = `${filtered.length}${filtered.length !== all.length ? '/' + all.length : ''}`;
-            if (!filtered.length) {
-                box.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem;">No todos match this filter yet.</p>';
-                return;
-            }
-
-            box.innerHTML = filtered.map(t => `
-                <div class="todo-item-row ${t.completed ? 'is-done' : ''} ${!t.completed && t.priority === 'high' ? 'is-high' : ''} ${t.isOverdue ? 'is-overdue' : ''}">
-                    <button type="button" class="todo-check ${t.completed ? 'is-checked' : ''}" onclick="toggleTodoDone('${esc(t.id)}', ${t.completed ? 'false' : 'true'})" aria-label="${t.completed ? 'Mark incomplete' : 'Mark complete'}">
-                        ${t.completed ? '<i class="ri-check-line"></i>' : ''}
-                    </button>
-                    <div class="todo-main">
-                        <div class="todo-title">${esc(t.title)}</div>
-                        ${t.notes ? `<div class="todo-notes">${esc(t.notes)}</div>` : ''}
-                        <div class="todo-meta">
-                            ${t.priority === 'high' ? '<span class="chip unread">High Priority</span>' : (t.priority === 'low' ? '<span class="chip">Low</span>' : '')}
-                            ${t.dueDate ? `<span class="chip ${t.isOverdue ? 'unread' : (t.isDueToday ? 'primary-star' : '')}">${t.isOverdue ? 'Overdue · ' : (t.isDueToday ? 'Today · ' : 'Due ') }${esc(t.dueDate)}</span>` : ''}
-                            ${t.source === 'iphone-shortcut' ? '<span class="chip primary-star"><i class="ri-smartphone-line"></i> iPhone</span>' : ''}
-                        </div>
-                    </div>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                        <select class="btn btn-outline btn-sm" style="padding:4px 8px;" onchange="changeTodoPriority('${esc(t.id)}', this.value)" aria-label="Change priority">
-                            <option value="high" ${t.priority === 'high' ? 'selected' : ''}>High</option>
-                            <option value="normal" ${t.priority === 'normal' ? 'selected' : ''}>Normal</option>
-                            <option value="low" ${t.priority === 'low' ? 'selected' : ''}>Low</option>
-                        </select>
-                        <button type="button" class="btn btn-danger btn-sm" onclick="deleteTodo('${esc(t.id)}')">Delete</button>
-                    </div>
-                </div>`).join('');
-        }
-
-        window.toggleTodoDone = async function(id, completed) {
-            try {
-                const data = await api('/api/admin/todos/' + encodeURIComponent(id), {
-                    method: 'PATCH',
-                    body: JSON.stringify({ completed })
-                });
-                todosState = data.todos;
-                renderTodos();
-                loadOverview();
-            } catch (err) { showToast(err.message); }
-        };
-
-        window.changeTodoPriority = async function(id, priority) {
-            try {
-                const data = await api('/api/admin/todos/' + encodeURIComponent(id), {
-                    method: 'PATCH',
-                    body: JSON.stringify({ priority })
-                });
-                todosState = data.todos;
-                renderTodos();
-            } catch (err) { showToast(err.message); }
-        };
-
-        window.deleteTodo = async function(id) {
-            if (!confirm('Delete this todo? It will also be removed on iPhone after sync.')) return;
-            try {
-                const data = await api('/api/admin/todos/' + encodeURIComponent(id), { method: 'DELETE' });
-                todosState = data.todos;
-                renderTodos();
-                loadOverview();
-                showToast('Todo deleted.');
-            } catch (err) { showToast(err.message); }
-        };
-
-        document.getElementById('todoAddForm')?.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const title = document.getElementById('todoTitleInput').value.trim();
-            const dueDate = document.getElementById('todoDueInput').value;
-            const priority = document.getElementById('todoPriorityInput').value;
-            const notes = document.getElementById('todoNotesInput').value.trim();
-            if (!title) return;
-            const btn = document.getElementById('todoAddBtn');
-            btn.disabled = true;
-            try {
-                const data = await api('/api/admin/todos', {
-                    method: 'POST',
-                    body: JSON.stringify({ title, dueDate, priority, notes })
-                });
-                todosState = data.todos;
-                document.getElementById('todoTitleInput').value = '';
-                document.getElementById('todoNotesInput').value = '';
-                document.getElementById('todoDueInput').value = '';
-                document.getElementById('todoPriorityInput').value = 'normal';
-                renderTodos();
-                loadOverview();
-                showToast(priority === 'high' ? 'Todo added & queued for iPhone alert.' : 'Todo added.');
-            } catch (err) {
-                showToast(err.message);
-            } finally {
-                btn.disabled = false;
-            }
-        });
-
-        document.querySelectorAll('#todoFilterRow button').forEach(btn => {
-            btn.addEventListener('click', () => {
-                todoFilter = btn.dataset.todoFilter;
-                document.querySelectorAll('#todoFilterRow button').forEach(b => {
-                    b.className = b === btn ? 'btn btn-soft btn-sm' : 'btn btn-outline btn-sm';
-                });
-                renderTodos();
-            });
-        });
-
-        document.getElementById('todoSearchInput')?.addEventListener('input', renderTodos);
-        document.getElementById('todoRefreshBtn')?.addEventListener('click', async () => {
-            await loadTodos();
-            showToast('Todos refreshed.');
-        });
-        document.getElementById('todoClearDoneBtn')?.addEventListener('click', async () => {
-            if (!confirm('Clear all completed todos?')) return;
-            try {
-                const data = await api('/api/admin/todos/clear-completed', { method: 'POST' });
-                todosState = data.todos;
-                renderTodos();
-                loadOverview();
-                showToast(`Cleared ${data.removed} completed todo(s).`);
-            } catch (err) { showToast(err.message); }
-        });
-        document.getElementById('copyTodoUrlBtn')?.addEventListener('click', async () => {
-            const val = document.getElementById('todoSyncUrl').value;
-            try { await navigator.clipboard.writeText(val); showToast('Todo Sync URL copied!'); } catch (e) { showToast('Copy failed.'); }
-        });
-        document.getElementById('copyTodoTokenBtn')?.addEventListener('click', async () => {
-            const val = document.getElementById('todoSyncToken').value;
-            try { await navigator.clipboard.writeText(val); showToast('Sync Token copied!'); } catch (e) { showToast('Copy failed.'); }
-        });
-        document.getElementById('toggleTodoTokenBtn')?.addEventListener('click', () => {
-            const input = document.getElementById('todoSyncToken');
-            const btn = document.getElementById('toggleTodoTokenBtn');
-            const show = input.type === 'password';
-            input.type = show ? 'text' : 'password';
-            btn.textContent = show ? 'Hide' : 'Show';
-        });
-
-        // ==================== GEMINI AI ADVISOR ====================
-        function renderAiAdvisor(advisor) {
-            const chip = document.getElementById('aiStatusChip');
-            const body = document.getElementById('aiAdvisorBody');
-            if (!chip || !body) return;
-            if (!advisor || !advisor.configured) {
-                chip.textContent = 'Key Needed';
-                chip.className = 'chip unread';
-                body.innerHTML = 'Set your free <code>GEMINI_API_KEY</code> (from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Google AI Studio</a>) in your <code>.env</code> or Vercel Environment Variables to enable personalized Finance, Habit, Todo &amp; IPO recommendations.';
-                return;
-            }
-            if (!advisor.hasReport) {
-                chip.textContent = 'Ready';
-                chip.className = 'chip';
-                body.innerHTML = `Connected to <code>${esc(advisor.defaultModel)}</code>. Click <strong>Analyze &amp; Notify iPhone</strong> to generate recommendations based on your Finances, Habits, Todos, and open Nepal IPOs.`;
-                return;
-            }
-            chip.textContent = `${advisor.model || 'Gemini'} · ${fmtDateTime(advisor.generatedAt)}`;
-            chip.className = 'chip primary-star';
-            const recsHtml = (advisor.recommendations || []).map(r => `
-                <div class="ai-rec-item ${r.priority === 'high' ? 'is-high' : ''}">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;">
-                        <span class="chip ${r.priority === 'high' ? 'unread' : 'primary-star'}">${esc(r.area)}</span>
-                        ${r.priority === 'high' ? '<span style="font-size:0.7rem;color:var(--rose);font-weight:600;">HIGH</span>' : ''}
-                    </div>
-                    <strong style="display:block;font-size:0.9rem;color:var(--text-primary);">${esc(r.title)}</strong>
-                    <p style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;line-height:1.45;">${esc(r.detail)}</p>
-                </div>`).join('');
-
-            body.innerHTML = `
-                <p style="color:var(--text-primary);line-height:1.55;">${esc(advisor.summary)}</p>
-                ${advisor.ipoAlert ? `<div class="ai-ipo-banner"><strong style="color:var(--accent);"><i class="ri-stock-line"></i> IPO Insight:</strong> ${esc(advisor.ipoAlert)}</div>` : ''}
-                ${recsHtml ? `<div class="ai-rec-grid">${recsHtml}</div>` : ''}`;
-        }
-
-        async function loadAiAdvisor() {
-            try {
-                const data = await api('/api/admin/ai/advisor');
-                renderAiAdvisor(data.advisor);
-            } catch (err) {
-                const body = document.getElementById('aiAdvisorBody');
-                if (body) body.innerHTML = `<span style="color:var(--rose);">${esc(err.message)}</span>`;
-            }
-        }
-
-        document.getElementById('aiRunBtn')?.addEventListener('click', async () => {
-            const btn = document.getElementById('aiRunBtn');
-            const orig = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<i class="ri-loader-4-line"></i> Thinking...';
-            try {
-                const data = await api('/api/admin/ai/recommend', {
-                    method: 'POST',
-                    body: JSON.stringify({ pushNotification: true, refreshIpos: true })
-                });
-                renderAiAdvisor(data.advisor);
-                loadOverview();
-                showToast(data.advisor?.notificationQueued
-                    ? 'AI recommendations generated & queued for iPhone!'
-                    : 'AI recommendations generated!');
-            } catch (err) {
-                showToast(err.message);
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = orig;
-            }
         });
     })();
     </script>

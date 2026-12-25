@@ -130,23 +130,11 @@ def get_today_nepali_date(force_refresh: bool = False) -> dict:
     except requests.RequestException:
         fetched = False
 
-    bs_date_iso = ""
-    if parsed.get("year_bs") and parsed.get("month_bs") and parsed.get("day_bs"):
-        bs_date_iso = (
-            f"{int(parsed['year_bs']):04d}/"
-            f"{int(parsed['month_bs']):02d}/"
-            f"{int(parsed['day_bs']):02d}"
-        )
-
     payload = {
         "english_date": english_date,
         "english_short": english_short,
         "english_iso": date_key,
         "npt_time": now_npt.strftime("%I:%M %p"),
-        "year_bs": parsed.get("year_bs"),
-        "month_bs": parsed.get("month_bs"),
-        "day_bs": parsed.get("day_bs"),
-        "bs_date_iso": bs_date_iso,
         "nepali_date_np": parsed.get("nepali_date_np", ""),
         "nepali_date_en": parsed.get("nepali_date_en", ""),
         "weekday_np": parsed.get("weekday_np", ""),

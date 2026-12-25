@@ -286,15 +286,243 @@ def _list_raw_entries(db) -> list[dict]:
 def _enrich_entries(entries: list[dict], keywords: list[str]) -> list[dict]:
     out = []
     for e in entries:
-        matches = find_unhealthy_matches(e.get("description", ""), keywords)
+        entry_type = "income" if str(e.get("type") or "").lower() == "income" else "expense"
+        matches = [] if entry_type == "income" else find_unhealthy_matches(e.get("description", ""), keywords)
         out.append({
             **e,
+            "type": entry_type,
+            "institution": str(e.get("institution") or "").strip(),
             "bsMonth": e.get("bsMonth") or (e.get("bsDate") or "")[:7],
             "amount": round(float(e.get("amount") or 0), 2),
             "unhealthyItems": matches,
             "isUnhealthy": bool(matches),
         })
     return out
+
+
+# ==================== Nepali Bank & eSewa SMS/Email Parser ====================
+
+_BANK_PATTERNS = [
+    ("eSewa", re.compile(r"\besewa\b", re.IGNORECASE)),
+    ("Khalti", re.compile(r"\bkhalti\b", re.IGNORECASE)),
+    ("IME Pay", re.compile(r"\bime\s*pay\b", re.IGNORECASE)),
+    ("Fonepay", re.compile(r"\bfonepay\b", re.IGNORECASE)),
+    ("Nabil Bank", re.compile(r"\bnabil\b", re.IGNORECASE)),
+    ("NIC Asia", re.compile(r"\bnic\s*asia\b|\bnic\s*bank\b", re.IGNORECASE)),
+    ("Global IME", re.compile(r"\bglobal\s*ime\b|\bgibl\b", re.IGNORECASE)),
+    ("Prabhu Bank", re.compile(r"\bprabhu\b", re.IGNORECASE)),
+    ("Siddhartha Bank", re.compile(r"\bsiddhartha\b|\bsbl\b", re.IGNORECASE)),
+    ("Sanima Bank", re.compile(r"\bsanima\b", re.IGNORECASE)),
+    ("Nepal Investment Mega", re.compile(r"\bnimb\b|\bnibl\b|\bmega\s*bank\b", re.IGNORECASE)),
+    ("Kumari Bank", re.compile(r"\bkumari\b", re.IGNORECASE)),
+    ("Citizens Bank", re.compile(r"\bcitizens\b|\bczbil\b", re.IGNORECASE)),
+    ("Laxmi Sunrise", re.compile(r"\blaxmi\b|\bsunrise\b", re.IGNORECASE)),
+    ("Rastriya Banijya Bank", re.compile(r"\brbb\b|\brastriya\s*banijya\b", re.IGNORECASE)),
+    ("Machhapuchchhre Bank", re.compile(r"\bmbl\b|\bmachhapuch", re.IGNORECASE)),
+    ("Everest Bank", re.compile(r"\beverest\b|\bebl\b", re.IGNORECASE)),
+    ("Himalayan Bank", re.compile(r"\bhimalayan\b|\bhbl\b", re.IGNORECASE)),
+    ("Nepal SBI", re.compile(r"\bsbi\b", re.IGNORECASE)),
+    ("SCB Nepal", re.compile(r"\bstandard\s*chartered\b|\bscb\b", re.IGNORECASE)),
+    ("NMB Bank", re.compile(r"\bnmb\b", re.IGNORECASE)),
+    ("Agriculture Dev Bank", re.compile(r"\badbl\b|\bagriculture\s*dev", re.IGNORECASE)),
+    ("Prime Bank", re.compile(r"\bprime\s*(?:bank|commercial)\b|\bpcbl\b", re.IGNORECASE)),
+    ("ConnectIPS", re.compile(r"\bconnect\s*ips\b", re.IGNORECASE)),
+]
+
+_TX_AMOUNT_RE = re.compile(
+    r"(?:npr|rs\.?|rupees|amount[:\s]+(?:npr|rs\.?)?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)",
+    re.IGNORECASE,
+)
+_TX_CREDIT_RE = re.compile(
+    r"\b(credited|received|deposited|refund(?:ed)?|cashback|salary|cr\b|loaded\s+into|added\s+to\s+your)\b",
+    re.IGNORECASE,
+)
+_TX_DEBIT_RE = re.compile(
+    r"\b(debited|paid|withdrawn|spent|deducted|sent|purchase(?:d)?|transferred\s+to|payment\s+of|dr\b)\b",
+    re.IGNORECASE,
+)
+_TX_REF_RE = re.compile(
+    r"(?:txn|transaction|ref|reference|id|trace)\s*(?:id|no\.?|number|#|:)?\s*[:#]?\s*([A-Za-z0-9\-]{5,24})",
+    re.IGNORECASE,
+)
+_TX_COUNTERPARTY_RE = re.compile(
+    r"(?:remarks?|purpose|desc(?:ription)?|to|from|at|merchant|via)\s*[:\-]?\s*([A-Za-z0-9 &.,'/\-]{2,60})",
+    re.IGNORECASE,
+)
+_TX_DATE_RE = re.compile(
+    r"\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b|\b(\d{1,2})[-/](\d{1,2})[-/](\d{4})\b"
+)
+
+
+def _detect_institution(text: str, sender: str = "") -> str:
+    combined = f"{sender} {text}"
+    for label, pattern in _BANK_PATTERNS:
+        if pattern.search(combined):
+            return label
+    clean_sender = re.sub(r"[^A-Za-z0-9 ]+", "", str(sender or "")).strip()
+    if clean_sender and not clean_sender.isdigit():
+        return clean_sender[:32]
+    return "Bank/Wallet"
+
+
+def _resolve_today_bs_date(fallback_ad_iso: str) -> str:
+    """Get today's BS YYYY/MM/DD date from Hamro Patro (cached), else latest tracked BS month or AD."""
+    try:
+        from . import calendar_np
+        cal = calendar_np.get_today_nepali_date(False)
+        if cal and cal.get("bs_date_iso"):
+            return str(cal["bs_date_iso"])
+    except Exception:
+        pass
+    return fallback_ad_iso.replace("-", "/")
+
+
+def parse_transaction_message(raw_text: str, sender: str = "") -> dict | None:
+    """Parse a Nepali Bank / eSewa / Khalti SMS or email notification text.
+
+    Returns a normalized dict with `type`, `amount`, `institution`, `description`,
+    `adDate`, `referenceId`, or None if no valid transaction amount is found.
+    """
+    text = " ".join(str(raw_text or "").replace("\u00a0", " ").split())
+    if not text:
+        return None
+
+    # Ignore pure balance/OTP/promotional messages without transaction verb
+    if re.search(r"\b(otp|one[\s\-]time\s+password|verification\s+code|login\s+code)\b", text, re.IGNORECASE):
+        return None
+
+    amt_match = _TX_AMOUNT_RE.search(text)
+    if not amt_match:
+        return None
+    try:
+        amount = round(float(amt_match.group(1).replace(",", "")), 2)
+    except ValueError:
+        return None
+    if amount <= 0:
+        return None
+
+    # Determine credit (income) vs debit (expense)
+    credit_hit = _TX_CREDIT_RE.search(text)
+    debit_hit = _TX_DEBIT_RE.search(text)
+    if credit_hit and not debit_hit:
+        tx_type = "income"
+    elif debit_hit and not credit_hit:
+        tx_type = "expense"
+    elif credit_hit and debit_hit:
+        # Whichever verb appears earlier in the message usually reflects the primary event
+        tx_type = "income" if credit_hit.start() < debit_hit.start() else "expense"
+    else:
+        return None
+
+    institution = _detect_institution(text, sender=sender)
+
+    # Extract transaction date if present (AD), else today in Nepal time
+    now_npt = datetime.now(NEPAL_TZ)
+    ad_date = now_npt.date().isoformat()
+    date_match = _TX_DATE_RE.search(text)
+    if date_match:
+        if date_match.group(1):
+            y, m, d = int(date_match.group(1)), int(date_match.group(2)), int(date_match.group(3))
+        else:
+            d, m, y = int(date_match.group(4)), int(date_match.group(5)), int(date_match.group(6))
+        if 1990 <= y <= 2100 and 1 <= m <= 12 and 1 <= d <= 31:
+            ad_date = f"{y:04d}-{m:02d}-{d:02d}"
+
+    ref_match = _TX_REF_RE.search(text)
+    ref_id = ref_match.group(1).strip() if ref_match else ""
+
+    # Build clean short description
+    desc = ""
+    remarks_m = re.search(r"remarks?\s*[:\-]\s*([^.;|\n]{2,90})", text, re.IGNORECASE)
+    if remarks_m:
+        desc = remarks_m.group(1).strip()
+    else:
+        cp_match = _TX_COUNTERPARTY_RE.search(text)
+        if cp_match:
+            candidate = cp_match.group(1).strip(" .,-:")
+            # Skip generic "your A/C" fragments
+            if not re.match(r"^(your|a/c|account|npr|rs\.?|the)\b", candidate, re.IGNORECASE):
+                desc = candidate
+    if not desc:
+        if tx_type == "income":
+            desc = f"{institution} credit"
+        else:
+            desc = f"{institution} payment"
+
+    desc = " ".join(desc.split())[:140]
+    if ref_id and ref_id.lower() not in desc.lower():
+        full_desc = f"{desc} ({institution})" if institution.lower() not in desc.lower() else desc
+    else:
+        full_desc = f"{desc} ({institution})" if institution.lower() not in desc.lower() else desc
+
+    return {
+        "type": tx_type,
+        "amount": amount,
+        "institution": institution,
+        "description": full_desc[:160],
+        "adDate": ad_date,
+        "referenceId": ref_id,
+        "rawText": text[:400],
+    }
+
+
+def record_transaction_message(
+    db,
+    raw_text: str,
+    sender: str = "",
+    source: str = "sms-shortcut",
+) -> tuple[dict | None, bool, str | None]:
+    """Parse & idempotently store a Bank/eSewa SMS or email notification.
+
+    Returns (entry_dict, was_inserted, error_message).
+    """
+    parsed = parse_transaction_message(raw_text, sender=sender)
+    if not parsed:
+        return None, False, "Could not detect a bank/eSewa debit or credit transaction in this message."
+
+    bs_date = _resolve_today_bs_date(parsed["adDate"])
+    bs_month = bs_date[:7]
+
+    # Stable dedupe ID using referenceId if available, else hash of day+type+amount+institution+desc
+    if parsed["referenceId"]:
+        raw_key = f"txref|{parsed['institution'].lower()}|{parsed['referenceId'].lower()}"
+    else:
+        raw_key = f"tx|{parsed['adDate']}|{parsed['type']}|{parsed['amount']:.2f}|{parsed['institution'].lower()}|{parsed['description'].lower()}"
+    entry_id = "tx_" + hashlib.sha1(raw_key.encode("utf-8")).hexdigest()[:14]
+
+    settings = _ensure_settings(db)
+    if entry_id in set(settings.get("deletedIds") or []):
+        return None, False, "This transaction was previously deleted."
+
+    now_iso = _now_utc_iso()
+    doc = {
+        "id": entry_id,
+        "type": parsed["type"],
+        "institution": parsed["institution"],
+        "bsDate": bs_date,
+        "bsMonth": bs_month,
+        "adDate": parsed["adDate"],
+        "description": parsed["description"],
+        "amount": parsed["amount"],
+        "referenceId": parsed["referenceId"],
+        "source": source,
+        "createdAt": now_iso,
+    }
+    res = db.finance_entries.update_one(
+        {"id": entry_id},
+        {"$setOnInsert": doc},
+        upsert=True,
+    )
+    inserted = res.upserted_id is not None
+
+    db.finance_settings.update_one(
+        {"_id": DOC_ID},
+        {"$set": {"lastSyncedAt": now_iso, "updatedAt": now_iso}},
+        upsert=True,
+    )
+    keywords = settings.get("unhealthyKeywords") or DEFAULT_UNHEALTHY_KEYWORDS
+    enriched = _enrich_entries([doc], keywords)[0]
+    return enriched, inserted, None
 
 
 def compute_food_alert(db, entries: list[dict] | None = None) -> dict | None:
@@ -366,38 +594,68 @@ def build_summary(db) -> dict:
     keywords = settings.get("unhealthyKeywords") or DEFAULT_UNHEALTHY_KEYWORDS
     entries = _enrich_entries(_list_raw_entries(db), keywords)
 
-    # Aggregate collectively by BS month (NO categories)
-    month_totals = defaultdict(float)
+    # Aggregate collectively by BS month (income + expense + net)
+    month_expense = defaultdict(float)
+    month_income = defaultdict(float)
     month_counts = defaultdict(int)
-    daily_totals = defaultdict(float)
+    daily_expense = defaultdict(float)
+    daily_income = defaultdict(float)
+
     for e in entries:
         m = e.get("bsMonth") or ""
         d = e.get("bsDate") or ""
+        amt = float(e["amount"] or 0)
+        is_inc = e.get("type") == "income"
         if m:
-            month_totals[m] += e["amount"]
+            if is_inc:
+                month_income[m] += amt
+            else:
+                month_expense[m] += amt
             month_counts[m] += 1
         if d:
-            daily_totals[d] += e["amount"]
+            if is_inc:
+                daily_income[d] += amt
+            else:
+                daily_expense[d] += amt
 
+    all_months = sorted(set(month_expense.keys()) | set(month_income.keys()))
     monthly = [
         {
             "month": m,
             "label": bs_month_label(m),
             "shortLabel": m,
-            "total": round(month_totals[m], 2),
+            "total": round(month_expense[m], 2),
+            "expense": round(month_expense[m], 2),
+            "income": round(month_income[m], 2),
+            "net": round(month_income[m] - month_expense[m], 2),
             "count": month_counts[m],
         }
-        for m in sorted(month_totals.keys())
+        for m in all_months
     ]
 
+    all_days = sorted(set(daily_expense.keys()) | set(daily_income.keys()))
     daily = [
-        {"date": d, "month": d[:7], "total": round(daily_totals[d], 2)}
-        for d in sorted(daily_totals.keys())
+        {
+            "date": d,
+            "month": d[:7],
+            "total": round(daily_expense[d], 2),
+            "expense": round(daily_expense[d], 2),
+            "income": round(daily_income[d], 2),
+            "net": round(daily_income[d] - daily_expense[d], 2),
+        }
+        for d in all_days
     ]
 
-    total_spent = round(sum(e["amount"] for e in entries), 2)
-    latest_month_info = monthly[-1] if monthly else {"month": "", "label": "—", "total": 0.0, "count": 0}
-    avg_monthly = round(total_spent / len(monthly), 2) if monthly else 0.0
+    total_expense = round(sum(e["amount"] for e in entries if e.get("type") != "income"), 2)
+    total_income = round(sum(e["amount"] for e in entries if e.get("type") == "income"), 2)
+    net_balance = round(total_income - total_expense, 2)
+    latest_month_info = (
+        monthly[-1]
+        if monthly
+        else {"month": "", "label": "—", "total": 0.0, "expense": 0.0, "income": 0.0, "net": 0.0, "count": 0}
+    )
+    avg_monthly = round(total_expense / len(monthly), 2) if monthly else 0.0
+    avg_monthly_income = round(total_income / len(monthly), 2) if monthly else 0.0
 
     unhealthy_entries = [e for e in entries if e["isUnhealthy"]]
     latest_month_unhealthy = [e for e in unhealthy_entries if e["bsMonth"] == latest_month_info["month"]]
@@ -410,6 +668,7 @@ def build_summary(db) -> dict:
         for k, v in sorted(unhealthy_item_counts.items(), key=lambda x: (-x[1], x[0]))[:8]
     ]
 
+    bank_tx_count = sum(1 for e in entries if str(e.get("source") or "").startswith(("sms-", "email-")) or e.get("institution"))
     food_alert = compute_food_alert(db, entries)
 
     return {
@@ -417,13 +676,22 @@ def build_summary(db) -> dict:
         "monthly": monthly,
         "daily": daily,
         "stats": {
-            "totalSpent": total_spent,
+            "totalSpent": total_expense,
+            "totalExpense": total_expense,
+            "totalIncome": total_income,
+            "netBalance": net_balance,
             "totalEntries": len(entries),
+            "bankTxCount": bank_tx_count,
             "monthsTracked": len(monthly),
             "avgMonthlySpend": avg_monthly,
+            "avgMonthlyExpense": avg_monthly,
+            "avgMonthlyIncome": avg_monthly_income,
             "currentMonth": latest_month_info["month"],
             "currentMonthLabel": latest_month_info["label"],
-            "currentMonthTotal": latest_month_info["total"],
+            "currentMonthTotal": latest_month_info["expense"],
+            "currentMonthExpense": latest_month_info["expense"],
+            "currentMonthIncome": latest_month_info["income"],
+            "currentMonthNet": latest_month_info["net"],
             "currentMonthCount": latest_month_info["count"],
             "unhealthyCount": len(unhealthy_entries),
             "unhealthyMonthCount": len(latest_month_unhealthy),
@@ -479,7 +747,14 @@ def sync_notes_text(db, raw_text: str, source: str = "iphone-shortcut") -> dict:
     }
 
 
-def add_manual_entry(db, bs_date: str, description: str, amount) -> tuple[dict | None, str | None]:
+def add_manual_entry(
+    db,
+    bs_date: str,
+    description: str,
+    amount,
+    entry_type: str = "expense",
+    institution: str = "",
+) -> tuple[dict | None, str | None]:
     bs_clean = (bs_date or "").strip().replace("-", "/")
     m = re.match(r"^(\d{4})/(\d{1,2})/(\d{1,2})$", bs_clean)
     if not m:
@@ -497,6 +772,9 @@ def add_manual_entry(db, bs_date: str, description: str, amount) -> tuple[dict |
     if amt < 0:
         return None, "Amount cannot be negative."
 
+    tx_type = "income" if str(entry_type or "").strip().lower() == "income" else "expense"
+    inst_clean = " ".join(str(institution or "").split())[:60]
+
     # Avoid ID collision if the same item+amount is entered twice on the same day
     existing_count = db.finance_entries.count_documents({
         "bsDate": norm_date,
@@ -508,6 +786,8 @@ def add_manual_entry(db, bs_date: str, description: str, amount) -> tuple[dict |
 
     db.finance_entries.insert_one({
         "id": entry_id,
+        "type": tx_type,
+        "institution": inst_clean,
         "bsDate": norm_date,
         "bsMonth": norm_date[:7],
         "description": desc_clean,

@@ -28,7 +28,16 @@ from pymongo import DESCENDING, MongoClient
 
 load_dotenv()
 
-from greatdoctor import calendar_np, finance as gd_finance, habits as gd_habits, ipos as gd_ipos, service as gd_service
+from greatdoctor import (
+    ai_advisor as gd_ai,
+    calendar_np,
+    finance as gd_finance,
+    habits as gd_habits,
+    ipos as gd_ipos,
+    notifications as gd_notif,
+    service as gd_service,
+    todos as gd_todos,
+)
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
 
@@ -260,6 +269,18 @@ def parse_object_id(raw_id: str):
         return ObjectId(raw_id)
     except (InvalidId, TypeError):
         return None
+
+
+def _extract_sync_token() -> str:
+    """Read shared iPhone sync token from any supported header."""
+    for header in ("X-Notify-Token", "X-Todo-Token", "X-Finance-Token", "X-Habit-Token"):
+        val = request.headers.get(header, "").strip()
+        if val:
+            return val
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        return auth_header[7:].strip()
+    return (request.args.get("token") or "").strip()
 
 
 def is_admin_authenticated() -> bool:
@@ -537,6 +558,21 @@ def submit_contact():
     }
 
     result = db.contacts.insert_one(doc)
+    try:
+        preview = (message[:160] + "…") if len(message) > 160 else message
+        gd_notif.enqueue_notification(
+            db,
+            notif_type="contact",
+            title=f"Message from {name}",
+            body=preview,
+            subtitle=topic[:80],
+            url=f"{SITE_URL}/admin#notifications",
+            priority="normal",
+            dedupe_key=f"contact:{result.inserted_id}",
+            meta={"contactId": str(result.inserted_id), "email": email},
+        )
+    except Exception:
+        pass
     return jsonify(
         {
             "ok": True,
@@ -628,6 +664,18 @@ def admin_overview():
     except Exception:
         unread_greatdoctor = 0
 
+    unread_queue = 0
+    pending_todos = 0
+    try:
+        gd_notif.sync_derived_notifications(db, site_url=SITE_URL)
+        unread_queue = gd_notif.count_unread_queue(
+            db, types=["todo", "finance", "food_alert", "ai_advisor", "system"]
+        )
+        pending_todos = db.todo_items.count_documents({"completed": {"$ne": True}})
+    except Exception:
+        unread_queue = 0
+        pending_todos = 0
+
     recent_contacts = [
         serialize_doc(doc)
         for doc in db.contacts.find().sort("created_at", DESCENDING).limit(5)
@@ -650,7 +698,9 @@ def admin_overview():
                 "total_contacts": total_contacts,
                 "unread_contacts": unread_contacts,
                 "unread_greatdoctor": unread_greatdoctor,
-                "unread_notifications": unread_contacts + unread_greatdoctor,
+                "unread_queue": unread_queue,
+                "pending_todos": pending_todos,
+                "unread_notifications": unread_contacts + unread_greatdoctor + unread_queue,
                 "total_articles": total_articles,
                 "total_treatments": total_treatments,
             },
@@ -772,21 +822,62 @@ def admin_list_notifications():
     except Exception:
         pass
 
+    # 3. Unified queue notifications (Todos, Bank/eSewa Finance, Food Alerts, Gemini AI Advisor)
+    unread_todos = 0
+    unread_finance = 0
+    unread_ai = 0
+    try:
+        gd_notif.sync_derived_notifications(db, site_url=SITE_URL)
+        queue_types = ["todo", "finance", "food_alert", "ai_advisor", "system"]
+        q_items = gd_notif.list_recent_notifications(db, types=queue_types, limit=80)
+        for q in q_items:
+            q_type = q.get("type") or "system"
+            is_read = bool(q.get("read"))
+            if not is_read:
+                if q_type == "todo":
+                    unread_todos += 1
+                elif q_type in ("finance", "food_alert"):
+                    unread_finance += 1
+                elif q_type == "ai_advisor":
+                    unread_ai += 1
+            body = (q.get("body") or "").strip()
+            preview = (body[:140] + "…") if len(body) > 140 else body
+            items.append({
+                "id": q["id"],
+                "type": q_type,
+                "title": q.get("title") or "Notification",
+                "subtitle": q.get("subtitle") or q_type.replace("_", " ").title(),
+                "preview": preview,
+                "message": body,
+                "meta": q.get("meta") or {},
+                "priority": q.get("priority") or "normal",
+                "delivered": bool(q.get("delivered", False)),
+                "status": "read" if is_read else "unread",
+                "is_read": is_read,
+                "created_at": q.get("createdAt") or "",
+            })
+    except Exception:
+        pass
+
     items.sort(key=lambda x: x.get("created_at") or "", reverse=True)
+    total_unread = unread_contacts + unread_greatdoctor + unread_todos + unread_finance + unread_ai
 
     return jsonify({
         "ok": True,
         "notifications": items,
-        "unread_count": unread_contacts + unread_greatdoctor,
+        "unread_count": total_unread,
         "unread_contacts": unread_contacts,
         "unread_greatdoctor": unread_greatdoctor,
+        "unread_todos": unread_todos,
+        "unread_finance": unread_finance,
+        "unread_ai": unread_ai,
     })
 
 
 @app.route("/api/admin/notifications/read-all", methods=["POST"])
 @login_required
 def admin_notifications_read_all():
-    """Mark all unread contact messages and GreatDoctor lessons as read."""
+    """Mark all unread contacts, GreatDoctor lessons, and queue notifications as read."""
     db, db_err = get_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
@@ -805,14 +896,53 @@ def admin_notifications_read_all():
     except Exception:
         gd_updated = 0
 
+    queue_updated = 0
+    try:
+        queue_updated = gd_notif.mark_all_queue_read(db)
+    except Exception:
+        queue_updated = 0
+
     return jsonify({
         "ok": True,
         "contacts_updated": c_res.modified_count,
         "greatdoctor_updated": gd_updated,
+        "queue_updated": queue_updated,
         "unread_count": 0,
         "unread_contacts": 0,
         "unread_greatdoctor": 0,
     })
+
+
+@app.route("/api/admin/notifications/queue/<notif_id>/read", methods=["POST"])
+@login_required
+def admin_notification_queue_read(notif_id):
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    if not gd_notif.mark_queue_read(db, notif_id):
+        return jsonify({"ok": False, "error": "Notification not found."}), 404
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/notifications/test-push", methods=["POST"])
+@login_required
+def admin_notification_test_push():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    title = (data.get("title") or "Test Push Notification").strip()[:100]
+    body = (data.get("body") or "Your Scriptable notification pipeline is connected!").strip()[:300]
+    doc = gd_notif.enqueue_notification(
+        db,
+        notif_type="system",
+        title=title,
+        body=body,
+        subtitle="Test Alert",
+        url=f"{SITE_URL}/admin#notifications",
+        priority="normal",
+    )
+    return jsonify({"ok": True, "notification": doc})
 
 
 # --- Contact Responses CRUD ---
@@ -1241,6 +1371,21 @@ def gd_send_now():
         result = gd_service.send_daily_lesson(db, force=True)
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 500
+    try:
+        main_db, _ = get_db()
+        if main_db is not None and result.get("topic"):
+            gd_notif.enqueue_notification(
+                main_db,
+                notif_type="greatdoctor",
+                title=f"GreatDoctor: {result['topic']}",
+                body=f"New daily {result.get('category', 'Medical')} lesson is ready in your dashboard.",
+                subtitle=result.get("category", "Medicine"),
+                url=f"{SITE_URL}/admin#greatdoctor",
+                priority="normal",
+                dedupe_key=f"gd:{result.get('status_id') or result['topic']}",
+            )
+    except Exception:
+        pass
     return jsonify({"ok": True, **result, "stats": gd_service.get_stats(db)})
 
 
@@ -1363,6 +1508,21 @@ def gd_cron_trigger():
                     "scheduled_npt": f"{s['send_hour']:02d}:{s['send_minute']:02d}",
                 })
         result = gd_service.send_daily_lesson(db, force=False)
+        try:
+            main_db, _ = get_db()
+            if main_db is not None and result.get("topic") and result.get("status") in ("sent", "recorded_no_email"):
+                gd_notif.enqueue_notification(
+                    main_db,
+                    notif_type="greatdoctor",
+                    title=f"GreatDoctor: {result['topic']}",
+                    body=f"New daily {result.get('category', 'Medical')} lesson delivered.",
+                    subtitle=result.get("category", "Medicine"),
+                    url=f"{SITE_URL}/admin#greatdoctor",
+                    priority="normal",
+                    dedupe_key=f"gd:{result.get('status_id') or result['topic']}",
+                )
+        except Exception:
+            pass
         return jsonify({"ok": True, **result})
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 500
@@ -1476,10 +1636,12 @@ def admin_get_finance():
         return jsonify({"ok": False, "error": db_err}), 503
     summary = gd_finance.build_summary(db)
     tok, _from_env = gd_habits.get_effective_sync_token(db)
+    base_root = request.url_root.rstrip("/")
     return jsonify({
         "ok": True,
         "finance": summary,
-        "syncUrl": f"{request.url_root.rstrip('/')}/api/finance/sync",
+        "syncUrl": f"{base_root}/api/finance/sync",
+        "txSyncUrl": f"{base_root}/api/finance/transaction",
         "syncToken": tok,
     })
 
@@ -1516,6 +1678,8 @@ def admin_add_finance_entry():
         data.get("bsDate", ""),
         data.get("description", ""),
         data.get("amount"),
+        entry_type=data.get("entryType") or data.get("type") or "expense",
+        institution=data.get("institution") or "",
     )
     if err:
         return jsonify({"ok": False, "error": err}), 400
@@ -1605,18 +1769,343 @@ def api_finance_food_alert():
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
 
-    token = (
-        request.headers.get("X-Finance-Token", "").strip()
-        or request.headers.get("X-Habit-Token", "").strip()
-    )
-    if not token:
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            token = auth_header[7:].strip()
+    token = _extract_sync_token()
     if not gd_habits.verify_sync_token(db, token):
         return jsonify({"ok": False, "error": "Invalid or missing sync token."}), 401
 
     return jsonify({"ok": True, "foodAlert": gd_finance.compute_food_alert(db)})
+
+
+@app.route("/api/admin/finance/parse-transaction", methods=["POST"])
+@login_required
+def admin_parse_finance_transaction():
+    """Parse & record a pasted Nepali Bank or eSewa SMS/email notification."""
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    data = request.get_json(silent=True) or {}
+    raw_text = data.get("message") or data.get("text") or ""
+    sender = data.get("sender") or ""
+    if not str(raw_text).strip():
+        return jsonify({"ok": False, "error": "Please paste the bank or eSewa notification text."}), 400
+
+    entry, inserted, err = gd_finance.record_transaction_message(
+        db, raw_text, sender=sender, source="admin-sms-paste"
+    )
+    if err and not entry:
+        return jsonify({"ok": False, "error": err}), 400
+
+    summary = gd_finance.build_summary(db)
+    return jsonify({
+        "ok": True,
+        "entry": entry,
+        "inserted": inserted,
+        "finance": summary,
+    })
+
+
+@app.route("/api/finance/transaction", methods=["POST"])
+def api_finance_transaction():
+    """Receive Bank / eSewa SMS or Email notification from an iPhone Shortcut Automation.
+
+    Accepts JSON `{"message": "...", "sender": "eSewa", "source": "sms-shortcut"}`
+    or plain text body (`text/plain`). Deduplicates automatically and enqueues
+    an outbound confirmation notification for Scriptable `notify.js`.
+    """
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    if not gd_habits.verify_sync_token(db, _extract_sync_token()):
+        return jsonify({"ok": False, "error": "Invalid or missing sync token."}), 401
+
+    raw_text = ""
+    sender = ""
+    source = "sms-shortcut"
+    json_data = request.get_json(silent=True)
+    if isinstance(json_data, dict):
+        raw_text = str(
+            json_data.get("message")
+            or json_data.get("text")
+            or json_data.get("body")
+            or ""
+        )
+        sender = str(json_data.get("sender") or json_data.get("from") or "")
+        source = str(json_data.get("source") or "sms-shortcut")[:40]
+    else:
+        raw_text = request.get_data(as_text=True) or ""
+
+    if not raw_text.strip():
+        return jsonify({"ok": False, "error": "No notification text received."}), 400
+
+    entry, inserted, err = gd_finance.record_transaction_message(
+        db, raw_text, sender=sender, source=source
+    )
+    if err and not entry:
+        return jsonify({"ok": False, "ignored": True, "error": err}), 200
+
+    summary = gd_finance.build_summary(db)
+    stats = summary["stats"]
+    if inserted and entry:
+        is_inc = entry.get("type") == "income"
+        sign = "+" if is_inc else "-"
+        gd_notif.enqueue_notification(
+            db,
+            notif_type="finance",
+            title=f"{'Income' if is_inc else 'Expense'} Logged ({entry.get('institution') or 'Bank'})",
+            body=(
+                f"{sign}Rs {int(round(entry['amount']))}: {entry['description']}. "
+                f"Month net: Rs {int(round(stats['currentMonthNet']))}."
+            ),
+            subtitle="Finance Auto-Tally",
+            url=f"{SITE_URL}/admin#finance",
+            priority="normal",
+            dedupe_key=f"fin_tx:{entry['id']}",
+            meta={"entryId": entry["id"], "type": entry.get("type"), "amount": entry.get("amount")},
+        )
+
+    return jsonify({
+        "ok": True,
+        "inserted": inserted,
+        "entry": entry,
+        "stats": stats,
+    })
+
+
+# ==============================================================================
+# Todos Admin API & iPhone XR Apple Shortcuts Two-Way Sync
+# ==============================================================================
+
+@app.route("/api/admin/todos", methods=["GET"])
+@login_required
+def admin_get_todos():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    state = gd_todos.build_state(db)
+    tok, _from_env = gd_habits.get_effective_sync_token(db)
+    return jsonify({
+        "ok": True,
+        "todos": state,
+        "syncUrl": f"{request.url_root.rstrip('/')}/api/todos/sync",
+        "syncToken": tok,
+    })
+
+
+@app.route("/api/admin/todos", methods=["POST"])
+@login_required
+def admin_add_todo():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    item, err = gd_todos.add_todo(
+        db,
+        title=data.get("title", ""),
+        notes=data.get("notes", ""),
+        due_date=data.get("dueDate", ""),
+        priority=data.get("priority", "normal"),
+        source="admin",
+    )
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    if item and item.get("priority") == "high":
+        gd_notif.enqueue_notification(
+            db,
+            notif_type="todo",
+            title="High-Priority Todo",
+            body=item["title"] + (f" (due {item['dueDate']})" if item.get("dueDate") else ""),
+            subtitle="Todos",
+            url=f"{SITE_URL}/admin#todos",
+            priority="high",
+            dedupe_key=f"todo_high:{item['id']}",
+            meta={"todoId": item["id"]},
+        )
+    return jsonify({"ok": True, "item": item, "todos": gd_todos.build_state(db)}), 201
+
+
+@app.route("/api/admin/todos/<todo_id>", methods=["PATCH"])
+@login_required
+def admin_update_todo(todo_id):
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    item, err = gd_todos.update_todo(db, todo_id, data)
+    if err:
+        code = 404 if "not found" in err.lower() else 400
+        return jsonify({"ok": False, "error": err}), code
+    return jsonify({"ok": True, "item": item, "todos": gd_todos.build_state(db)})
+
+
+@app.route("/api/admin/todos/<todo_id>", methods=["DELETE"])
+@login_required
+def admin_delete_todo(todo_id):
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    ok, err = gd_todos.delete_todo(db, todo_id)
+    if not ok:
+        return jsonify({"ok": False, "error": err}), 404
+    return jsonify({"ok": True, "todos": gd_todos.build_state(db)})
+
+
+@app.route("/api/admin/todos/clear-completed", methods=["POST"])
+@login_required
+def admin_clear_completed_todos():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    removed = gd_todos.clear_completed(db)
+    return jsonify({"ok": True, "removed": removed, "todos": gd_todos.build_state(db)})
+
+
+@app.route("/api/todos/sync", methods=["GET", "POST"])
+def api_todos_sync():
+    """Two-way Todo sync endpoint for iPhone XR Apple Shortcuts / Reminders."""
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    if not gd_habits.verify_sync_token(db, _extract_sync_token()):
+        return jsonify({"ok": False, "error": "Invalid or missing sync token."}), 401
+
+    if request.method == "GET":
+        state = gd_todos.build_state(db)
+        return jsonify({"ok": True, **state})
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        raw_text = request.get_data(as_text=True) or ""
+        payload = {"text": raw_text} if raw_text.strip() else {}
+
+    state = gd_todos.sync_from_device(db, payload)
+    for created in (state.get("createdItems") or [])[:5]:
+        gd_notif.enqueue_notification(
+            db,
+            notif_type="todo",
+            title="New Todo from iPhone",
+            body=created.get("title") or "Todo added",
+            subtitle="Todos Sync",
+            url=f"{SITE_URL}/admin#todos",
+            priority="high" if created.get("priority") == "high" else "normal",
+            dedupe_key=f"todo_new:{created.get('id')}",
+            meta={"todoId": created.get("id")},
+        )
+
+    state.pop("createdItems", None)
+    return jsonify({"ok": True, **state})
+
+
+# ==============================================================================
+# Outbound Notification Pipeline (Dedicated Scriptable `notify.js`)
+# ==============================================================================
+
+@app.route("/api/notifications/pending", methods=["GET"])
+def api_notifications_pending():
+    """Return undelivered notifications for Scriptable `notify.js` (token-protected)."""
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    if not gd_habits.verify_sync_token(db, _extract_sync_token()):
+        return jsonify({"ok": False, "error": "Invalid or missing sync token."}), 401
+
+    limit = request.args.get("limit", 25, type=int)
+    items = gd_notif.get_pending_notifications(
+        db, limit=limit, site_url=SITE_URL, include_derived=True
+    )
+    if request.args.get("autoAck") == "1" and items:
+        gd_notif.ack_notifications(db, [i["id"] for i in items])
+
+    return jsonify({
+        "ok": True,
+        "count": len(items),
+        "notifications": items,
+        "serverTime": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+    })
+
+
+@app.route("/api/notifications/ack", methods=["POST"])
+def api_notifications_ack():
+    """Acknowledge delivered notification IDs from Scriptable `notify.js`."""
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    if not gd_habits.verify_sync_token(db, _extract_sync_token()):
+        return jsonify({"ok": False, "error": "Invalid or missing sync token."}), 401
+
+    data = request.get_json(silent=True) or {}
+    ids = data.get("ids") or []
+    acked = gd_notif.ack_notifications(db, ids if isinstance(ids, list) else [])
+    return jsonify({"ok": True, "acked": acked})
+
+
+# ==============================================================================
+# Free Gemini AI Advisor (Finance + Habits + Todos + Nepal IPOs)
+# ==============================================================================
+
+@app.route("/api/admin/ai/advisor", methods=["GET"])
+@login_required
+def admin_get_ai_advisor():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    return jsonify({"ok": True, "advisor": gd_ai.get_latest_report(db)})
+
+
+@app.route("/api/admin/ai/recommend", methods=["POST"])
+@login_required
+def admin_run_ai_advisor():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    push = bool(data.get("pushNotification", True))
+    ipos_list = get_cached_ipos(force_refresh=bool(data.get("refreshIpos", False)))
+    report, err = gd_ai.generate_recommendations(
+        db,
+        ipo_list=ipos_list,
+        push_notification=push,
+        site_url=SITE_URL,
+    )
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    return jsonify({"ok": True, "advisor": report})
+
+
+@app.route("/api/cron/ai-advisor", methods=["GET", "POST"])
+def cron_ai_advisor():
+    """Scheduled/Shortcut trigger for Gemini AI recommendations -> iPhone notification queue.
+
+    Accepts either `CRON_SECRET` (`X-Cron-Secret` / Bearer) OR the iPhone sync token.
+    """
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    expected_cron = os.environ.get("CRON_SECRET", "").strip()
+    supplied_cron = request.headers.get("X-Cron-Secret", "").strip()
+    tok = _extract_sync_token()
+    cron_ok = bool(expected_cron and (
+        (supplied_cron and hmac.compare_digest(supplied_cron, expected_cron))
+        or (tok and hmac.compare_digest(tok, expected_cron))
+    ))
+    if not cron_ok and not gd_habits.verify_sync_token(db, tok):
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+
+    ipos_list = get_cached_ipos(force_refresh=True)
+    report, err = gd_ai.generate_recommendations(
+        db,
+        ipo_list=ipos_list,
+        push_notification=True,
+        site_url=SITE_URL,
+    )
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    return jsonify({"ok": True, "advisor": report})
 
 
 if __name__ == "__main__":

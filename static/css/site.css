@@ -1905,6 +1905,127 @@ textarea.form-control {
 .footer-bottom a { color: var(--text-secondary); }
 .footer-bottom a:hover { color: var(--mint); }
 
+/* Giant Footer Wordmark — Antigravity-style floating "el" */
+.site-footer {
+    padding-bottom: 0;
+    overflow: hidden;
+}
+
+.footer-wordmark-wrap {
+    margin-top: clamp(28px, 4vw, 52px);
+    padding: clamp(22px, 4vw, 48px) var(--px) 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    overflow: hidden;
+    user-select: none;
+    pointer-events: auto;
+    position: relative;
+}
+
+.footer-wordmark-wrap::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -30%;
+    transform: translateX(-50%);
+    width: 72%;
+    height: 110%;
+    background: radial-gradient(ellipse at center, rgba(108, 92, 231, 0.14) 0%, rgba(142, 247, 212, 0.05) 45%, transparent 72%);
+    pointer-events: none;
+}
+
+.footer-wordmark {
+    position: relative;
+    z-index: 1;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(46px, 12.8vw, 198px);
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    padding-top: 0.34em;
+    padding-bottom: 0.06em;
+    margin-bottom: -0.06em;
+    display: inline-flex;
+    align-items: baseline;
+}
+
+.fw-anchor {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.62) 68%, rgba(255, 255, 255, 0.18) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.fw-float {
+    display: inline-block;
+    transform-origin: 50% 85%;
+    will-change: transform;
+    background: linear-gradient(180deg, #ffffff 0%, #c9c2fb 58%, rgba(142, 247, 212, 0.65) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.8s ease;
+}
+
+.fw-float-e {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+}
+
+.fw-float-l {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+}
+
+/* Triggered once scrolled into view: float upward, then gently swing */
+.footer-wordmark-wrap.is-visible .fw-float-e {
+    animation:
+        ag-lift-e 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards,
+        ag-swing-e 5.4s ease-in-out 1.27s infinite;
+    filter: drop-shadow(0 12px 26px rgba(108, 92, 231, 0.28));
+}
+
+.footer-wordmark-wrap.is-visible .fw-float-l {
+    animation:
+        ag-lift-l 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.24s forwards,
+        ag-swing-l 6.1s ease-in-out 1.49s infinite;
+    filter: drop-shadow(0 14px 30px rgba(142, 247, 212, 0.22));
+}
+
+@keyframes ag-lift-e {
+    0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    100% { transform: translate3d(0.02em, -0.22em, 0) rotate(-7deg); }
+}
+
+@keyframes ag-swing-e {
+    0%   { transform: translate3d(0.02em, -0.22em, 0) rotate(-7deg); }
+    25%  { transform: translate3d(0.045em, -0.26em, 0) rotate(-1.5deg); }
+    50%  { transform: translate3d(0.015em, -0.19em, 0) rotate(-10.5deg); }
+    75%  { transform: translate3d(-0.01em, -0.25em, 0) rotate(-4deg); }
+    100% { transform: translate3d(0.02em, -0.22em, 0) rotate(-7deg); }
+}
+
+@keyframes ag-lift-l {
+    0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    100% { transform: translate3d(0.06em, -0.32em, 0) rotate(9deg); }
+}
+
+@keyframes ag-swing-l {
+    0%   { transform: translate3d(0.06em, -0.32em, 0) rotate(9deg); }
+    25%  { transform: translate3d(0.095em, -0.27em, 0) rotate(14.5deg); }
+    50%  { transform: translate3d(0.045em, -0.36em, 0) rotate(4deg); }
+    75%  { transform: translate3d(0.025em, -0.29em, 0) rotate(11.5deg); }
+    100% { transform: translate3d(0.06em, -0.32em, 0) rotate(9deg); }
+}
+
+.footer-wordmark-wrap:hover .fw-float-e {
+    animation-duration: 1.15s, 3.6s;
+}
+
+.footer-wordmark-wrap:hover .fw-float-l {
+    animation-duration: 1.25s, 4.1s;
+}
+
 /* ==========================================================================
    Modals (Project details & Testimonial QR Share)
    ========================================================================== */

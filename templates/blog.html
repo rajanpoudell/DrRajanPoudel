@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Blog &amp; Technical Writing | Rajan Poudel{% endblock %}
+{% block meta_description %}Articles, engineering notes, tutorials, and reflections on software development, Python, AI, medicine, and education by Rajan Poudel.{% endblock %}
+{% block canonical %}{{ site_url }}/blog{% endblock %}
+{% block hreflang %}{{ site_url }}/blog{% endblock %}
+{% block og_title %}Blog | Rajan Poudel{% endblock %}
+{% block og_description %}Writing on software engineering, Python, AI, and medical studies by Rajan Poudel.{% endblock %}
+{% block og_url %}{{ site_url }}/blog{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Blog",
+      "url": "{{ site_url }}/blog",
+      "name": "Rajan Poudel Blog",
+      "author": { "@id": "{{ site_url }}/#person" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "{{ site_url }}/" },
+        { "@type": "ListItem", "position": 2, "name": "Blog", "item": "{{ site_url }}/blog" }
+      ]
+    }
+  ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="{{ url_for('index') }}">Home</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Blog</span>
+        </nav>
+        <span class="eyebrow">Writing</span>
+        <h1 class="page-title">From the <span class="grad-text">Blog</span></h1>
+        <p class="page-subtitle">
+            Notes, practical guides, and insights on software engineering, Python, AI systems, research, and studying medicine.
+        </p>
+    </div>
+</section>
+
+<section class="section" style="padding-top:24px;">
+    <div class="container">
+        <div class="blog-toolbar">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <a href="{{ url_for('blog_list') }}" class="filter-tab {% if not active_category %}is-active{% endif %}">All ({{ total_count }})</a>
+                {% for cat in categories %}
+                <a href="{{ url_for('blog_list', category=cat, q=search_query or None) }}" class="filter-tab {% if active_category.lower() == cat.lower() %}is-active{% endif %}">{{ cat }}</a>
+                {% endfor %}
+            </div>
+
+            <form action="{{ url_for('blog_list') }}" method="GET" class="search-box" role="search">
+                {% if active_category %}
+                <input type="hidden" name="category" value="{{ active_category }}">
+                {% endif %}
+                <i class="ri-search-line" aria-hidden="true"></i>
+                <input type="search" name="q" value="{{ search_query }}" placeholder="Search articles..." aria-label="Search blog posts">
+            </form>
+        </div>
+
+        {% if posts %}
+        <div class="blog-grid">
+            {% for post in posts %}
+            <article class="blog-card">
+                <a href="{{ url_for('blog_post', slug=post.slug) }}" class="blog-card-media">
+                    <img src="{{ post.cover_image or url_for('static', filename='img/blog-default.jpg') }}"
+                         alt="{{ post.title }}" width="640" height="360" loading="lazy" decoding="async">
+                </a>
+                <div class="blog-card-body">
+                    <div class="blog-card-meta">
+                        <span class="badge badge-purple">{{ post.category or 'Article' }}</span>
+                        <span class="blog-date">{{ (post.published_at or post.created_at) | human_date }} &middot; {{ post.read_time or 2 }} min</span>
+                    </div>
+                    <h3><a href="{{ url_for('blog_post', slug=post.slug) }}">{{ post.title }}</a></h3>
+                    <p>{{ post.excerpt }}</p>
+                    <a href="{{ url_for('blog_post', slug=post.slug) }}" class="blog-read-more">
+                        Read Article <i class="ri-arrow-right-line" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <h3>{% if search_query or active_category %}No matching articles found{% else %}No published posts yet{% endif %}</h3>
+            <p>{% if search_query or active_category %}Try clearing your search or choosing another category.{% else %}Check back soon for new writing from Rajan Poudel.{% endif %}</p>
+            {% if search_query or active_category %}
+            <div style="margin-top:18px;">
+                <a href="{{ url_for('blog_list') }}" class="btn btn-ghost btn-sm">Clear Filters</a>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

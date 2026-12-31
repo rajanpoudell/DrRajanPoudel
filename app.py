@@ -1,11 +1,14 @@
 import hashlib
 import hmac
+import math
 import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import wraps
+from html import escape as html_escape
+from html.parser import HTMLParser
 from urllib.parse import urlparse
 
 import certifi
@@ -15,7 +18,6 @@ from dotenv import load_dotenv
 from flask import (
     Flask,
     Response,
-    abort,
     jsonify,
     redirect,
     render_template,
@@ -28,11 +30,19 @@ from pymongo import DESCENDING, MongoClient
 
 load_dotenv()
 
-from greatdoctor import calendar_np, finance as gd_finance, habits as gd_habits, ipos as gd_ipos, service as gd_service
+import portfolio_data as pdata
+from greatdoctor import (
+    calendar_np,
+    finance as gd_finance,
+    habits as gd_habits,
+    ipos as gd_ipos,
+    service as gd_service,
+)
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
+app.json.sort_keys = False
 
-# Stable secret key even across serverless cold starts when SECRET_KEY isn't explicitly set
+# Stable secret key across serverless cold starts
 _env_secret = os.environ.get("SECRET_KEY", "").strip()
 if _env_secret:
     app.secret_key = _env_secret
@@ -54,19 +64,264 @@ app.config.update(
 )
 
 SITE_URL = os.environ.get("SITE_URL", "https://rajan-poudel.com.np").rstrip("/")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 _mongo_client = None
 _cache = {
-    "article_count": {"value": 0, "expires": 0.0, "connected": False},
-    "oncocare": {"value": None, "expires": 0.0},
+    "blog_public": {"value": None, "expires": 0.0},
+    "testimonials_public": {"value": None, "expires": 0.0},
     "ipos": {"value": [], "expires": 0.0},
 }
-PUBLIC_CACHE_TTL = 300  # 5 minutes
-IPO_CACHE_TTL = 300  # 5 minutes
+_rate_buckets = {}
+PUBLIC_CACHE_TTL = 180  # 3 minutes
+IPO_CACHE_TTL = 300
+
+
+# ==============================================================================
+# Safe HTML Sanitizer for Blog Posts (stdlib only, no extra deps)
+# ==============================================================================
+
+_ALLOWED_TAGS = {
+    "p", "br", "hr", "h2", "h3", "h4",
+    "strong", "b", "em", "i", "u", "s", "mark",
+    "ul", "ol", "li", "blockquote", "pre", "code",
+    "a", "img", "figure", "figcaption",
+    "table", "thead", "tbody", "tr", "th", "td", "div", "span",
+}
+_VOID_TAGS = {"br", "hr", "img"}
+_DROP_CONTENT_TAGS = {"script", "style", "iframe", "object", "embed", "svg"}
+
+
+def safe_url(raw_url: str, allow_relative: bool = False) -> str:
+    cleaned = (raw_url or "").strip()
+    if not cleaned:
+        return ""
+    if allow_relative and cleaned.startswith("/") and not cleaned.startswith("//"):
+        return cleaned
+    parsed = urlparse(cleaned)
+    if parsed.scheme in ("http", "https") and parsed.netloc:
+        return cleaned
+    return ""
+
+
+class _BlogHTMLSanitizer(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self._drop_depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        t = tag.lower()
+        if t in _DROP_CONTENT_TAGS:
+            self._drop_depth += 1
+            return
+        if self._drop_depth or t not in _ALLOWED_TAGS:
+            return
+
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        safe_attrs = []
+
+        if t == "a":
+            href = safe_url(attr_map.get("href", ""), allow_relative=True)
+            if href:
+                safe_attrs.append(f'href="{html_escape(href, quote=True)}"')
+                if href.startswith(("http://", "https://")) and SITE_URL not in href:
+                    safe_attrs.append('target="_blank"')
+                    safe_attrs.append('rel="noopener noreferrer"')
+        elif t == "img":
+            src = safe_url(attr_map.get("src", ""), allow_relative=True)
+            if not src:
+                return
+            alt = attr_map.get("alt", "").strip()
+            safe_attrs.append(f'src="{html_escape(src, quote=True)}"')
+            safe_attrs.append(f'alt="{html_escape(alt, quote=True)}"')
+            safe_attrs.append('loading="lazy"')
+            safe_attrs.append('decoding="async"')
+        elif t == "code":
+            cls = attr_map.get("class", "")
+            if cls.startswith("language-"):
+                clean_cls = re.sub(r"[^a-zA-Z0-9_-]", "", cls)
+                safe_attrs.append(f'class="{clean_cls}"')
+
+        attr_str = (" " + " ".join(safe_attrs)) if safe_attrs else ""
+        if t in _VOID_TAGS:
+            self.parts.append(f"<{t}{attr_str}>")
+        else:
+            self.parts.append(f"<{t}{attr_str}>")
+
+    def handle_endtag(self, tag):
+        t = tag.lower()
+        if t in _DROP_CONTENT_TAGS:
+            if self._drop_depth > 0:
+                self._drop_depth -= 1
+            return
+        if self._drop_depth or t not in _ALLOWED_TAGS or t in _VOID_TAGS:
+            return
+        self.parts.append(f"</{t}>")
+
+    def handle_data(self, data):
+        if self._drop_depth:
+            return
+        self.parts.append(html_escape(data, quote=False))
+
+    def get_html(self) -> str:
+        return "".join(self.parts)
+
+
+def sanitize_blog_html(raw_html: str) -> str:
+    if not raw_html:
+        return ""
+    sanitizer = _BlogHTMLSanitizer()
+    sanitizer.feed(raw_html)
+    sanitizer.close()
+    return sanitizer.get_html().strip()
+
+
+def strip_html(raw_html: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", raw_html or "")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def slugify(value: str) -> str:
+    s = (value or "").lower().strip()
+    s = re.sub(r"[^a-z0-9\s-]", "", s)
+    s = re.sub(r"[\s_-]+", "-", s).strip("-")
+    return s[:90] or f"post-{int(time.time())}"
+
+
+def estimate_reading_time(raw_html: str) -> tuple[int, int]:
+    words = len(strip_html(raw_html).split())
+    minutes = max(1, math.ceil(words / 200)) if words else 1
+    return words, minutes
+
+
+def rate_limited(key: str, limit: int = 8, window_sec: int = 3600) -> bool:
+    now = time.time()
+    hits = [t for t in _rate_buckets.get(key, []) if now - t < window_sec]
+    if len(hits) >= limit:
+        _rate_buckets[key] = hits
+        return True
+    hits.append(now)
+    _rate_buckets[key] = hits
+    return False
+
+
+# ==============================================================================
+# Database & Caching Helpers
+# ==============================================================================
+
+def get_db(ping: bool = False):
+    global _mongo_client
+    uri = (os.environ.get("MONGODB_URI") or os.environ.get("MONGO_URI") or "").strip()
+    if not uri:
+        return None, "MONGODB_URI is not configured in environment variables."
+
+    db_name = os.environ.get("MONGODB_DB_NAME", "rajan_portfolio").strip() or "rajan_portfolio"
+    try:
+        if _mongo_client is None:
+            _mongo_client = MongoClient(
+                uri,
+                tlsCAFile=certifi.where(),
+                serverSelectionTimeoutMS=2500,
+                connectTimeoutMS=2500,
+                socketTimeoutMS=4000,
+            )
+        db = _mongo_client[db_name]
+        if ping:
+            _mongo_client.admin.command("ping")
+        return db, None
+    except Exception as exc:
+        _mongo_client = None
+        return None, f"MongoDB connection failed: {exc}"
+
+
+def get_gd_db():
+    db, err = get_db(ping=False)
+    if db is None:
+        return None, err
+    gd_db_name = (
+        os.environ.get("GREATDOCTOR_DB_NAME", "").strip()
+        or os.environ.get("DB_NAME", "").strip()
+    )
+    if gd_db_name:
+        return _mongo_client[gd_db_name], None
+    return db, None
+
+
+def invalidate_blog_cache():
+    _cache["blog_public"]["expires"] = 0.0
+
+
+def invalidate_testimonial_cache():
+    _cache["testimonials_public"]["expires"] = 0.0
+
+
+def serialize_doc(doc: dict) -> dict:
+    out = {}
+    for key, val in doc.items():
+        if key == "_id":
+            out["id"] = str(val)
+        elif isinstance(val, ObjectId):
+            out[key] = str(val)
+        elif isinstance(val, datetime):
+            out[key] = val.astimezone(timezone.utc).isoformat()
+        else:
+            out[key] = val
+    return out
+
+
+def parse_object_id(raw_id: str):
+    try:
+        return ObjectId(raw_id)
+    except (InvalidId, TypeError):
+        return None
+
+
+def get_published_posts():
+    now = time.monotonic()
+    entry = _cache["blog_public"]
+    if entry["value"] is not None and now < entry["expires"]:
+        return entry["value"]
+
+    db, _ = get_db(ping=False)
+    posts = []
+    if db is not None:
+        try:
+            docs = db.blog_posts.find({"status": "published"}).sort(
+                [("featured", DESCENDING), ("published_at", DESCENDING), ("created_at", DESCENDING)]
+            )
+            posts = [serialize_doc(d) for d in docs]
+            entry.update({"value": posts, "expires": now + PUBLIC_CACHE_TTL})
+            return posts
+        except Exception:
+            pass
+    entry.update({"value": posts, "expires": now + 30})
+    return posts
+
+
+def get_approved_testimonials():
+    now = time.monotonic()
+    entry = _cache["testimonials_public"]
+    if entry["value"] is not None and now < entry["expires"]:
+        return entry["value"]
+
+    db, _ = get_db(ping=False)
+    items = []
+    if db is not None:
+        try:
+            docs = db.testimonials.find({"status": "approved"}).sort(
+                [("featured", DESCENDING), ("created_at", DESCENDING)]
+            )
+            items = [serialize_doc(d) for d in docs]
+            entry.update({"value": items, "expires": now + PUBLIC_CACHE_TTL})
+            return items
+        except Exception:
+            pass
+    entry.update({"value": items, "expires": now + 30})
+    return items
 
 
 def get_cached_ipos(force_refresh: bool = False):
-    """Return cached upcoming/open Nepal IPOs enriched with Nepal-date status."""
     now = time.monotonic()
     entry = _cache["ipos"]
     if not force_refresh and entry["value"] and now < entry["expires"]:
@@ -105,161 +360,26 @@ def get_cached_ipos(force_refresh: bool = False):
     return enriched
 
 
-def invalidate_public_cache():
-    """Clear cached public data whenever admin modifies OncoCare content."""
-    _cache["article_count"]["expires"] = 0.0
-    _cache["oncocare"]["expires"] = 0.0
-
-
-def get_db(ping: bool = False):
-    """Return (db, error_message) using a cached MongoClient for MongoDB Atlas."""
-    global _mongo_client
-    uri = (os.environ.get("MONGODB_URI") or os.environ.get("MONGO_URI") or "").strip()
-    if not uri:
-        return None, "MONGODB_URI is not configured in environment variables."
-
-    db_name = os.environ.get("MONGODB_DB_NAME", "rajan_portfolio").strip() or "rajan_portfolio"
-    try:
-        if _mongo_client is None:
-            _mongo_client = MongoClient(
-                uri,
-                tlsCAFile=certifi.where(),
-                serverSelectionTimeoutMS=2500,
-                connectTimeoutMS=2500,
-                socketTimeoutMS=4000,
-            )
-        db = _mongo_client[db_name]
-        if ping:
-            _mongo_client.admin.command("ping")
-        return db, None
-    except Exception as exc:
-        _mongo_client = None
-        return None, f"MongoDB connection failed: {exc}"
-
-
-def get_gd_db():
-    """Return (db, error_message) for GreatDoctor using the shared MongoClient.
-
-    Defaults to the portfolio database, or uses GREATDOCTOR_DB_NAME / DB_NAME
-    if explicitly set (so an existing medical_portal DB can be reused directly).
-    """
-    db, err = get_db(ping=False)
-    if db is None:
-        return None, err
-    gd_db_name = (
-        os.environ.get("GREATDOCTOR_DB_NAME", "").strip()
-        or os.environ.get("DB_NAME", "").strip()
-    )
-    if gd_db_name:
-        return _mongo_client[gd_db_name], None
-    return db, None
-
-
-def get_cached_article_count():
-    """Return (article_count, db_connected) with a 5-min in-memory TTL cache."""
-    now = time.monotonic()
-    entry = _cache["article_count"]
-    if now < entry["expires"]:
-        return entry["value"], entry["connected"]
-
-    db, _ = get_db(ping=False)
-    if db is None:
-        entry.update({"value": 0, "connected": False, "expires": now + 60})
-        return 0, False
-
-    try:
-        count = db.oncocare_articles.count_documents({})
-        entry.update({"value": count, "connected": True, "expires": now + PUBLIC_CACHE_TTL})
-        return count, True
-    except Exception:
-        return entry["value"], False
-
-
-def get_cached_oncocare_data():
-    """Return cached OncoCare articles, treatments, primary_treatment, cancer_types, and db state."""
-    now = time.monotonic()
-    entry = _cache["oncocare"]
-    if entry["value"] is not None and now < entry["expires"]:
-        return entry["value"]
-
-    db, db_err = get_db(ping=False)
-    articles = []
-    treatments = []
-    primary_treatment = None
-    cancer_types = []
-
-    if db is not None:
-        try:
-            articles = [
-                serialize_doc(doc)
-                for doc in db.oncocare_articles.find().sort(
-                    [("read_date", DESCENDING), ("created_at", DESCENDING)]
-                )
-            ]
-            treatments = [
-                serialize_doc(doc)
-                for doc in db.oncocare_treatments.find().sort(
-                    [("is_primary", DESCENDING), ("updated_at", DESCENDING)]
-                )
-            ]
-            primary_treatment = next(
-                (t for t in treatments if t.get("is_primary")),
-                treatments[0] if treatments else None,
-            )
-            seen = set()
-            for a in articles:
-                ct = (a.get("cancer_type") or "").strip()
-                if ct and ct.lower() not in seen:
-                    seen.add(ct.lower())
-                    cancer_types.append(ct)
-        except Exception as exc:
-            db_err = str(exc)
-
-    payload = {
-        "articles": articles,
-        "treatments": treatments,
-        "primary_treatment": primary_treatment,
-        "cancer_types": cancer_types,
-        "db_connected": db is not None,
-        "db_error": db_err,
-    }
-    ttl = PUBLIC_CACHE_TTL if db is not None else 60
-    entry.update({"value": payload, "expires": now + ttl})
-    return payload
-
-
-def safe_url(raw_url: str) -> str:
-    """Allow only http/https URLs to prevent javascript: or data: injection."""
-    cleaned = (raw_url or "").strip()
-    if not cleaned:
+def format_date_human(iso_str: str) -> str:
+    if not iso_str:
         return ""
-    parsed = urlparse(cleaned)
-    if parsed.scheme in ("http", "https") and parsed.netloc:
-        return cleaned
-    return ""
-
-
-def serialize_doc(doc: dict) -> dict:
-    """Convert MongoDB ObjectId and datetime fields into JSON-safe primitives."""
-    out = {}
-    for key, val in doc.items():
-        if key == "_id":
-            out["id"] = str(val)
-        elif isinstance(val, ObjectId):
-            out[key] = str(val)
-        elif isinstance(val, datetime):
-            out[key] = val.astimezone(timezone.utc).isoformat()
-        else:
-            out[key] = val
-    return out
-
-
-def parse_object_id(raw_id: str):
-    """Safely convert string ID into ObjectId, or return None."""
     try:
-        return ObjectId(raw_id)
-    except (InvalidId, TypeError):
-        return None
+        dt = datetime.fromisoformat(str(iso_str).replace("Z", "+00:00"))
+        return dt.strftime("%b %d, %Y")
+    except ValueError:
+        return str(iso_str)[:10]
+
+
+app.jinja_env.filters["human_date"] = format_date_human
+
+
+@app.context_processor
+def inject_globals():
+    return {
+        "site_url": SITE_URL,
+        "profile": pdata.PROFILE,
+        "current_year": datetime.now(timezone.utc).year,
+    }
 
 
 def is_admin_authenticated() -> bool:
@@ -289,92 +409,175 @@ def add_security_and_seo_headers(response):
     if path.startswith("/admin") or path.startswith("/api/admin"):
         response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+    elif path.startswith("/testimonials/submit"):
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
     elif path.startswith("/api/"):
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
         response.headers["Cache-Control"] = "no-store"
     elif path.startswith("/static/") or path.startswith("/assets/"):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-    elif response.status_code == 200 and "text/html" in response.content_type:
+    elif response.status_code == 200 and "text/html" in (response.content_type or ""):
         response.headers.setdefault(
             "Cache-Control",
-            "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
+            "public, max-age=0, s-maxage=180, stale-while-revalidate=3600",
         )
     return response
 
 
 # ==============================================================================
-# Public Pages & SEO Endpoints
+# Public Portfolio Pages
 # ==============================================================================
 
 @app.route("/")
 def index():
-    article_count, db_connected = get_cached_article_count()
+    posts = get_published_posts()[:3]
+    testimonials = get_approved_testimonials()
     return render_template(
         "index.html",
-        site_url=SITE_URL,
-        article_count=article_count,
-        db_connected=db_connected,
+        marquee_items=pdata.MARQUEE_ITEMS,
+        featured_projects=pdata.FEATURED_PROJECTS,
+        more_projects=pdata.MORE_PROJECTS,
+        about_pillars=pdata.ABOUT_PILLARS,
+        skill_pills=pdata.SKILL_PILLS,
+        skill_bars=pdata.SKILL_BARS,
+        experience=pdata.EXPERIENCE,
+        education=pdata.EDUCATION,
+        publications=pdata.PUBLICATIONS,
+        certifications=pdata.CERTIFICATIONS,
+        services=pdata.SERVICES,
+        process_steps=pdata.PROCESS_STEPS,
+        awards=pdata.AWARDS,
+        faqs=pdata.FAQS,
+        testimonials=testimonials,
+        recent_posts=posts,
     )
 
 
 @app.route("/about")
 @app.route("/about/")
 def about():
-    article_count, db_connected = get_cached_article_count()
     return render_template(
         "about.html",
-        site_url=SITE_URL,
-        article_count=article_count,
-        db_connected=db_connected,
+        about_pillars=pdata.ABOUT_PILLARS,
+        experience=pdata.EXPERIENCE,
+        education=pdata.EDUCATION,
+        publications=pdata.PUBLICATIONS,
+        awards=pdata.AWARDS,
+        certifications=pdata.CERTIFICATIONS,
+        languages=pdata.LANGUAGES,
     )
 
 
 @app.route("/skills")
 @app.route("/skills/")
 def skills():
-    return render_template("skills.html", site_url=SITE_URL)
+    return render_template(
+        "skills.html",
+        skill_pills=pdata.SKILL_PILLS,
+        skill_bars=pdata.SKILL_BARS,
+        services=pdata.SERVICES,
+        certifications=pdata.CERTIFICATIONS,
+        languages=pdata.LANGUAGES,
+    )
 
 
 @app.route("/contact")
 @app.route("/contact/")
 def contact():
-    return render_template("contact.html", site_url=SITE_URL)
+    return render_template("contact.html")
 
 
+@app.route("/blog")
+@app.route("/blog/")
+def blog_list():
+    all_posts = get_published_posts()
+    q = (request.args.get("q") or "").strip().lower()
+    cat = (request.args.get("category") or "").strip()
+
+    categories = []
+    seen = set()
+    for p in all_posts:
+        c = (p.get("category") or "").strip()
+        if c and c.lower() not in seen:
+            seen.add(c.lower())
+            categories.append(c)
+
+    filtered = []
+    for p in all_posts:
+        if cat and (p.get("category") or "").strip().lower() != cat.lower():
+            continue
+        if q:
+            hay = " ".join([
+                p.get("title") or "",
+                p.get("excerpt") or "",
+                p.get("category") or "",
+                " ".join(p.get("tags") or []),
+            ]).lower()
+            if q not in hay:
+                continue
+        filtered.append(p)
+
+    return render_template(
+        "blog.html",
+        posts=filtered,
+        categories=categories,
+        active_category=cat,
+        search_query=request.args.get("q", "").strip(),
+        total_count=len(all_posts),
+    )
+
+
+@app.route("/blog/<slug>")
+@app.route("/blog/<slug>/")
+def blog_post(slug):
+    preview = request.args.get("preview") == "1" and is_admin_authenticated()
+    post = None
+    related = []
+
+    db, _ = get_db(ping=False)
+    if db is not None:
+        query = {"slug": slug}
+        if not preview:
+            query["status"] = "published"
+        doc = db.blog_posts.find_one(query)
+        if doc:
+            post = serialize_doc(doc)
+            rel_cursor = db.blog_posts.find({
+                "status": "published",
+                "_id": {"$ne": doc["_id"]},
+            }).sort([("published_at", DESCENDING), ("created_at", DESCENDING)]).limit(3)
+            related = [serialize_doc(r) for r in rel_cursor]
+
+    if not post:
+        return render_template("404.html"), 404
+
+    return render_template("blog_post.html", post=post, related_posts=related, is_preview=preview)
+
+
+@app.route("/testimonials/submit")
+@app.route("/testimonials/submit/")
+def testimonial_submit_page():
+    return render_template("testimonial_submit.html")
+
+
+# Clean 301 redirects for removed / legacy URLs (prevents Search Console 404s)
+@app.route("/oncocare")
+@app.route("/oncocare/")
 @app.route("/dr-rajan-poudel")
 @app.route("/dr-rajan-poudel/")
 @app.route("/rajan-poudel")
 @app.route("/rajan-poudel/")
-def dr_rajan_poudel_redirect():
-    """Canonical redirect so alternate branded URLs resolve cleanly to home."""
+def legacy_redirects():
     return redirect(url_for("index"), code=301)
-
-
-@app.route("/oncocare")
-@app.route("/oncocare/")
-def oncocare():
-    data = get_cached_oncocare_data()
-    return render_template(
-        "oncocare.html",
-        site_url=SITE_URL,
-        articles=data["articles"],
-        treatments=data["treatments"],
-        primary_treatment=data["primary_treatment"],
-        cancer_types=data["cancer_types"],
-        db_connected=data["db_connected"],
-        db_error=data["db_error"],
-    )
 
 
 @app.route("/assets/<path:filename>")
 def legacy_assets(filename):
-    """Preserve legacy /assets/... URLs indexed by Google (photo, favicon, CV)."""
     return send_from_directory(app.static_folder, filename)
 
 
 @app.route("/favicon.ico")
 def favicon_ico():
-    """Serve crisp PNG favicon for browsers and crawlers requesting /favicon.ico."""
     return send_from_directory(
         os.path.join(app.static_folder, "img"),
         "favicon.png",
@@ -389,11 +592,12 @@ def robots_txt():
         "Allow: /\n"
         "Allow: /about\n"
         "Allow: /skills\n"
-        "Allow: /oncocare\n"
+        "Allow: /blog\n"
         "Allow: /contact\n"
         "Disallow: /admin\n"
         "Disallow: /admin/\n"
-        "Disallow: /api/\n\n"
+        "Disallow: /api/\n"
+        "Disallow: /testimonials/submit\n\n"
         f"Sitemap: {SITE_URL}/sitemap.xml\n"
     )
     resp = Response(content, mimetype="text/plain")
@@ -404,59 +608,86 @@ def robots_txt():
 @app.route("/sitemap.xml")
 def sitemap_xml():
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <url>
+    urls = [
+        f"""  <url>
     <loc>{SITE_URL}/</loc>
     <lastmod>{today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>{SITE_URL}/static/img/rajan-about-opt.jpg</image:loc>
-      <image:title>Rajan Poudel (Dr. Rajan Poudel), MBBS Student and Software Developer in Nepal</image:title>
-      <image:caption>Rajan Poudel (Dr. Rajan Poudel), MBBS student at Chitwan Medical College, Nepal</image:caption>
+      <image:title>Rajan Poudel — Software Developer and MBBS Student in Nepal</image:title>
     </image:image>
-    <image:image>
-      <image:loc>{SITE_URL}/static/img/og-image.jpg</image:loc>
-      <image:title>Rajan Poudel — Dr. Rajan Poudel Official Portfolio</image:title>
-    </image:image>
-  </url>
-  <url>
+  </url>""",
+        f"""  <url>
     <loc>{SITE_URL}/about</loc>
     <lastmod>{today}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
-    <image:image>
-      <image:loc>{SITE_URL}/static/img/rajan-about-opt.jpg</image:loc>
-      <image:title>About Rajan Poudel (Dr. Rajan Poudel)</image:title>
-    </image:image>
-  </url>
-  <url>
+  </url>""",
+        f"""  <url>
     <loc>{SITE_URL}/skills</loc>
     <lastmod>{today}</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>{SITE_URL}/oncocare</loc>
+    <priority>0.85</priority>
+  </url>""",
+        f"""  <url>
+    <loc>{SITE_URL}/blog</loc>
     <lastmod>{today}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.95</priority>
-  </url>
-  <url>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>""",
+        f"""  <url>
     <loc>{SITE_URL}/contact</loc>
     <lastmod>{today}</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
+    <priority>0.8</priority>
+  </url>""",
+        f"""  <url>
     <loc>{SITE_URL}/static/Rajan-Poudel-cv.pdf</loc>
     <lastmod>{today}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
-  </url>
-</urlset>"""
+  </url>""",
+    ]
+
+    for post in get_published_posts():
+        slug = post.get("slug")
+        if not slug:
+            continue
+        mod = (post.get("updated_at") or post.get("published_at") or today)[:10]
+        cover = (post.get("cover_image") or "").strip()
+        img_block = ""
+        if cover.startswith(("http://", "https://")):
+            img_block = (
+                f"\n    <image:image>"
+                f"\n      <image:loc>{html_escape(cover)}</image:loc>"
+                f"\n      <image:title>{html_escape(post.get('title') or slug)}</image:title>"
+                f"\n    </image:image>"
+            )
+        elif cover.startswith("/"):
+            img_block = (
+                f"\n    <image:image>"
+                f"\n      <image:loc>{SITE_URL}{html_escape(cover)}</image:loc>"
+                f"\n      <image:title>{html_escape(post.get('title') or slug)}</image:title>"
+                f"\n    </image:image>"
+            )
+        urls.append(
+            f"""  <url>
+    <loc>{SITE_URL}/blog/{html_escape(slug)}</loc>
+    <lastmod>{mod}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>{img_block}
+  </url>"""
+        )
+
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n'
+        '        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
+        + "\n".join(urls)
+        + "\n</urlset>"
+    )
     resp = Response(xml, mimetype="application/xml")
     resp.headers["Cache-Control"] = "public, max-age=3600"
     return resp
@@ -465,26 +696,16 @@ def sitemap_xml():
 @app.route("/manifest.webmanifest")
 def webmanifest():
     manifest = {
-        "name": "Rajan Poudel | Dr. Rajan Poudel Portfolio & OncoCare",
+        "name": "Rajan Poudel | Software Developer & MBBS Student",
         "short_name": "Rajan Poudel",
-        "description": "Official portfolio and OncoCare oncology research portal of Rajan Poudel (Dr. Rajan Poudel), MBBS student and software developer in Nepal.",
+        "description": "Portfolio, writing, and projects of Rajan Poudel — software developer, MBBS student at Chitwan Medical College, and educator in Nepal.",
         "start_url": "/",
         "display": "standalone",
         "background_color": "#0b0b0f",
-        "theme_color": "#0b0b0f",
+        "theme_color": "#6c5ce7",
         "icons": [
-            {
-                "src": "/static/img/icon-192.png",
-                "sizes": "192x192",
-                "type": "image/png",
-                "purpose": "any maskable",
-            },
-            {
-                "src": "/static/img/icon-512.png",
-                "sizes": "512x512",
-                "type": "image/png",
-                "purpose": "any maskable",
-            },
+            {"src": "/static/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+            {"src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
         ],
     }
     resp = jsonify(manifest)
@@ -493,57 +714,111 @@ def webmanifest():
     return resp
 
 
-# ==============================================================================
-# Public Contact API (4-Step Minimal Form)
-# ==============================================================================
+@app.errorhandler(404)
+def handle_404(_err):
+    if request.path.startswith("/api/"):
+        return jsonify({"ok": False, "error": "Not found."}), 404
+    return render_template("404.html"), 404
 
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+# ==============================================================================
+# Public APIs: Contact & Testimonial Submission
+# ==============================================================================
 
 @app.route("/api/contact", methods=["POST"])
 def submit_contact():
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "anon").split(",")[0].strip()
+    if rate_limited(f"contact:{ip}", limit=8, window_sec=3600):
+        return jsonify({"ok": False, "error": "Too many messages sent recently. Please try again later."}), 429
+
     data = request.get_json(silent=True) or {}
+    if (data.get("website") or "").strip():  # honeypot
+        return jsonify({"ok": True, "message": "Message received."}), 201
+
     name = (data.get("name") or "").strip()
     email = (data.get("email") or "").strip()
     topic = (data.get("topic") or "General Inquiry").strip()
-    article_ref = (data.get("article_ref") or "").strip()
     message = (data.get("message") or "").strip()
 
     if len(name) < 2 or len(name) > 120:
-        return jsonify({"ok": False, "error": "Please enter your name (2-120 characters)."}), 400
+        return jsonify({"ok": False, "error": "Please enter your name (2–120 characters)."}), 400
     if not EMAIL_RE.match(email) or len(email) > 180:
         return jsonify({"ok": False, "error": "Please enter a valid email address."}), 400
-    if len(message) < 3 or len(message) > 3000:
-        return jsonify({"ok": False, "error": "Please enter a short message (3-3000 characters)."}), 400
+    if len(message) < 5 or len(message) > 3000:
+        return jsonify({"ok": False, "error": "Please enter a message (5–3000 characters)."}), 400
 
-    db, db_err = get_db()
+    db, _ = get_db()
     if db is None:
-        return jsonify(
-            {
-                "ok": False,
-                "error": "Message service is temporarily offline (database not configured). Please email info@rajan-poudel.com.np.",
-            }
-        ), 503
+        return jsonify({
+            "ok": False,
+            "error": "Message service is temporarily offline. Please email info@rajan-poudel.com.np directly.",
+        }), 503
 
     doc = {
         "name": name,
         "email": email,
         "topic": topic[:80],
-        "article_ref": article_ref[:200],
         "message": message,
         "status": "unread",
         "admin_reply": "",
         "created_at": datetime.now(timezone.utc),
     }
+    res = db.contacts.insert_one(doc)
+    return jsonify({
+        "ok": True,
+        "id": str(res.inserted_id),
+        "message": "Your message has been delivered to Rajan Poudel.",
+    }), 201
 
-    result = db.contacts.insert_one(doc)
-    return jsonify(
-        {
-            "ok": True,
-            "id": str(result.inserted_id),
-            "message": "Your message has been delivered to Dr. Rajan Poudel.",
-        }
-    ), 201
+
+@app.route("/api/testimonials", methods=["POST"])
+def submit_testimonial():
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "anon").split(",")[0].strip()
+    if rate_limited(f"testimonial:{ip}", limit=5, window_sec=3600):
+        return jsonify({"ok": False, "error": "Please wait before submitting another testimonial."}), 429
+
+    data = request.get_json(silent=True) or {}
+    if (data.get("website") or "").strip():  # honeypot
+        return jsonify({"ok": True, "message": "Thank you for your feedback!"}), 201
+
+    name = (data.get("name") or "").strip()
+    role = (data.get("role") or "").strip()
+    relationship = (data.get("relationship") or "Collaborator").strip()
+    quote = (data.get("quote") or "").strip()
+    try:
+        rating = max(1, min(5, int(data.get("rating", 5))))
+    except (TypeError, ValueError):
+        rating = 5
+
+    if len(name) < 2 or len(name) > 100:
+        return jsonify({"ok": False, "error": "Please enter your name (2–100 characters)."}), 400
+    if len(quote) < 12 or len(quote) > 800:
+        return jsonify({"ok": False, "error": "Please write at least a brief testimonial (12–800 characters)."}), 400
+
+    db, _ = get_db()
+    if db is None:
+        return jsonify({
+            "ok": False,
+            "error": "Submission service is temporarily offline. Please try again shortly.",
+        }), 503
+
+    doc = {
+        "name": name,
+        "role": role[:120] or relationship[:120],
+        "relationship": relationship[:60],
+        "rating": rating,
+        "quote": quote,
+        "status": "pending",
+        "featured": False,
+        "source": "qr-form",
+        "created_at": datetime.now(timezone.utc),
+    }
+    res = db.testimonials.insert_one(doc)
+    return jsonify({
+        "ok": True,
+        "id": str(res.inserted_id),
+        "message": "Thank you! Your testimonial has been submitted for review.",
+    }), 201
 
 
 # ==============================================================================
@@ -568,7 +843,6 @@ def admin_login():
             password = request.form.get("password") or ""
             user_ok = hmac.compare_digest(username.encode("utf-8"), env_username.encode("utf-8"))
             pass_ok = hmac.compare_digest(password.encode("utf-8"), env_password.encode("utf-8"))
-
             if user_ok and pass_ok:
                 session.permanent = True
                 session["admin_logged_in"] = True
@@ -576,11 +850,7 @@ def admin_login():
                 return redirect(url_for("admin_dashboard"))
             error = "Invalid username or password."
 
-    return render_template(
-        "admin_login.html",
-        error=error,
-        env_configured=env_configured,
-    )
+    return render_template("admin_login.html", error=error, env_configured=env_configured)
 
 
 @app.route("/admin/logout")
@@ -596,14 +866,15 @@ def admin_dashboard():
     db, db_err = get_db()
     return render_template(
         "admin.html",
-        admin_user=session.get("admin_user", "Admin"),
+        admin_user=session.get("admin_user", "Rajan"),
         db_connected=db is not None,
         db_error=db_err,
+        submit_testimonial_url=f"{SITE_URL}/testimonials/submit",
     )
 
 
 # ==============================================================================
-# Admin API Endpoints
+# Admin API: Overview & Widgets
 # ==============================================================================
 
 @app.route("/api/admin/overview", methods=["GET"])
@@ -613,10 +884,12 @@ def admin_overview():
     if db is None:
         return jsonify({"ok": False, "db_connected": False, "error": db_err}), 503
 
-    total_contacts = db.contacts.count_documents({})
+    published_posts = db.blog_posts.count_documents({"status": "published"})
+    draft_posts = db.blog_posts.count_documents({"status": "draft"})
+    pending_testimonials = db.testimonials.count_documents({"status": "pending"})
+    approved_testimonials = db.testimonials.count_documents({"status": "approved"})
     unread_contacts = db.contacts.count_documents({"status": "unread"})
-    total_articles = db.oncocare_articles.count_documents({})
-    total_treatments = db.oncocare_treatments.count_documents({})
+    total_contacts = db.contacts.count_documents({})
 
     unread_greatdoctor = 0
     try:
@@ -628,43 +901,42 @@ def admin_overview():
     except Exception:
         unread_greatdoctor = 0
 
+    recent_posts = [
+        serialize_doc(d)
+        for d in db.blog_posts.find().sort("updated_at", DESCENDING).limit(5)
+    ]
     recent_contacts = [
-        serialize_doc(doc)
-        for doc in db.contacts.find().sort("created_at", DESCENDING).limit(5)
+        serialize_doc(d)
+        for d in db.contacts.find().sort("created_at", DESCENDING).limit(5)
     ]
-    recent_articles = [
-        serialize_doc(doc)
-        for doc in db.oncocare_articles.find().sort(
-            [("read_date", DESCENDING), ("created_at", DESCENDING)]
-        ).limit(5)
+    recent_testimonials = [
+        serialize_doc(d)
+        for d in db.testimonials.find().sort("created_at", DESCENDING).limit(4)
     ]
-    primary_treatment = db.oncocare_treatments.find_one(
-        {"is_primary": True}, sort=[("updated_at", DESCENDING)]
-    )
 
-    return jsonify(
-        {
-            "ok": True,
-            "db_connected": True,
-            "stats": {
-                "total_contacts": total_contacts,
-                "unread_contacts": unread_contacts,
-                "unread_greatdoctor": unread_greatdoctor,
-                "unread_notifications": unread_contacts + unread_greatdoctor,
-                "total_articles": total_articles,
-                "total_treatments": total_treatments,
-            },
-            "recent_contacts": recent_contacts,
-            "recent_articles": recent_articles,
-            "primary_treatment": serialize_doc(primary_treatment) if primary_treatment else None,
-        }
-    )
+    return jsonify({
+        "ok": True,
+        "db_connected": True,
+        "stats": {
+            "published_posts": published_posts,
+            "draft_posts": draft_posts,
+            "total_posts": published_posts + draft_posts,
+            "pending_testimonials": pending_testimonials,
+            "approved_testimonials": approved_testimonials,
+            "unread_contacts": unread_contacts,
+            "total_contacts": total_contacts,
+            "unread_greatdoctor": unread_greatdoctor,
+            "unread_notifications": unread_contacts + unread_greatdoctor + pending_testimonials,
+        },
+        "recent_posts": recent_posts,
+        "recent_contacts": recent_contacts,
+        "recent_testimonials": recent_testimonials,
+    })
 
 
 @app.route("/api/admin/dashboard-widgets", methods=["GET"])
 @login_required
 def admin_dashboard_widgets():
-    """Return Nepali calendar/date (Hamro Patro) + English date and upcoming Nepal IPOs."""
     force_refresh = request.args.get("refresh") == "1"
     cal_data = None
     ipo_list = []
@@ -679,143 +951,377 @@ def admin_dashboard_widgets():
             cal_data = {
                 "english_date": now_npt.strftime("%A, %B %d, %Y"),
                 "english_short": now_npt.strftime("%b %d, %Y"),
-                "english_iso": now_npt.strftime("%Y-%m-%d"),
                 "npt_time": now_npt.strftime("%I:%M %p"),
                 "nepali_date_np": "",
                 "nepali_date_en": "",
-                "weekday_np": "",
-                "weekday_en": now_npt.strftime("%A"),
                 "tithi": "",
-                "event_np": "",
                 "event_en": "",
-                "is_holiday": False,
                 "source_url": calendar_np.HAMRO_PATRO_URL,
-                "widget_url": calendar_np.HAMRO_PATRO_WIDGET_URL,
-                "fetched_from_hamropatro": False,
             }
         try:
             ipo_list = f_ipo.result(timeout=10)
         except Exception:
             ipo_list = []
 
-    return jsonify(
-        {
-            "ok": True,
-            "calendar": cal_data,
-            "ipos": ipo_list,
-            "ipo_source_url": gd_ipos.IPOS_URL,
-        }
-    )
-
-
-@app.route("/api/admin/notifications", methods=["GET"])
-@login_required
-def admin_list_notifications():
-    """Unified notifications feed: contact messages + GreatDoctor daily lessons."""
-    db, db_err = get_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-
-    items = []
-    unread_contacts = 0
-    unread_greatdoctor = 0
-
-    # 1. Contact messages
-    contact_docs = list(db.contacts.find().sort("created_at", DESCENDING).limit(60))
-    unread_contacts = db.contacts.count_documents({"status": "unread"})
-    for doc in contact_docs:
-        c = serialize_doc(doc)
-        status = c.get("status", "unread")
-        msg = (c.get("message") or "").strip()
-        preview = (msg[:140] + "…") if len(msg) > 140 else msg
-        items.append({
-            "id": c["id"],
-            "type": "contact",
-            "title": c.get("name") or "New Message",
-            "subtitle": c.get("topic") or "General Inquiry",
-            "preview": preview,
-            "message": msg,
-            "email": c.get("email") or "",
-            "topic": c.get("topic") or "General Inquiry",
-            "article_ref": c.get("article_ref") or "",
-            "status": status,
-            "is_read": status != "unread",
-            "created_at": c.get("created_at") or "",
-        })
-
-    # 2. GreatDoctor lessons
-    try:
-        gd_db, _ = get_gd_db()
-        if gd_db is not None:
-            gd_lessons = gd_service.list_lessons(gd_db)[:60]
-            unread_greatdoctor = gd_db.user_lesson_status.count_documents(
-                {"deleted": {"$ne": True}, "read": {"$ne": True}}
-            )
-            for l in gd_lessons:
-                video_title = (l.get("video_info") or {}).get("title") or ""
-                wiki_summary = (l.get("wiki_info") or {}).get("summary") or ""
-                preview_src = wiki_summary or video_title or f"Daily {l.get('category', 'Medical')} lesson delivered."
-                preview = (preview_src[:140] + "…") if len(preview_src) > 140 else preview_src
-                items.append({
-                    "id": l["id"],
-                    "type": "greatdoctor",
-                    "title": l.get("name") or "GreatDoctor Lesson",
-                    "subtitle": l.get("category") or "Medicine",
-                    "preview": preview,
-                    "message": wiki_summary or preview_src,
-                    "video_url": safe_url((l.get("video_info") or {}).get("url") or ""),
-                    "video_title": video_title,
-                    "status": "read" if l.get("read") else "unread",
-                    "is_read": bool(l.get("read")),
-                    "created_at": l.get("sent_at") or "",
-                })
-    except Exception:
-        pass
-
-    items.sort(key=lambda x: x.get("created_at") or "", reverse=True)
-
     return jsonify({
         "ok": True,
-        "notifications": items,
-        "unread_count": unread_contacts + unread_greatdoctor,
-        "unread_contacts": unread_contacts,
-        "unread_greatdoctor": unread_greatdoctor,
+        "calendar": cal_data,
+        "ipos": ipo_list,
+        "ipo_source_url": gd_ipos.IPOS_URL,
     })
 
 
-@app.route("/api/admin/notifications/read-all", methods=["POST"])
+# ==============================================================================
+# Admin API: Blog Studio CRUD
+# ==============================================================================
+
+def _parse_tags(raw_tags) -> list[str]:
+    if isinstance(raw_tags, list):
+        items = [str(t).strip() for t in raw_tags]
+    else:
+        items = [t.strip() for t in str(raw_tags or "").split(",")]
+    clean = []
+    seen = set()
+    for t in items:
+        if t and t.lower() not in seen:
+            seen.add(t.lower())
+            clean.append(t[:32])
+        if len(clean) >= 10:
+            break
+    return clean
+
+
+def _unique_slug(db, base_slug: str, exclude_id=None) -> str:
+    candidate = slugify(base_slug)
+    suffix = 2
+    while True:
+        q = {"slug": candidate}
+        if exclude_id is not None:
+            q["_id"] = {"$ne": exclude_id}
+        if not db.blog_posts.find_one(q, {"_id": 1}):
+            return candidate
+        candidate = f"{slugify(base_slug)[:82]}-{suffix}"
+        suffix += 1
+
+
+@app.route("/api/admin/blog", methods=["GET"])
 @login_required
-def admin_notifications_read_all():
-    """Mark all unread contact messages and GreatDoctor lessons as read."""
+def admin_list_blog():
     db, db_err = get_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
+
+    status = (request.args.get("status") or "").strip()
+    query = {"status": status} if status in ("draft", "published") else {}
+    docs = [
+        serialize_doc(d)
+        for d in db.blog_posts.find(query).sort([("updated_at", DESCENDING), ("created_at", DESCENDING)])
+    ]
+    return jsonify({"ok": True, "posts": docs})
+
+
+@app.route("/api/admin/blog", methods=["POST"])
+@login_required
+def admin_create_blog():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    data = request.get_json(silent=True) or {}
+    title = (data.get("title") or "").strip()
+    if len(title) < 2 or len(title) > 200:
+        return jsonify({"ok": False, "error": "Please enter a post title (2–200 characters)."}), 400
+
+    raw_content = data.get("content_html") or ""
+    clean_html = sanitize_blog_html(raw_content)
+    excerpt = (data.get("excerpt") or "").strip()[:320]
+    if not excerpt:
+        plain = strip_html(clean_html)
+        excerpt = (plain[:157] + "...") if len(plain) > 160 else plain
+
+    status = "published" if data.get("status") == "published" else "draft"
+    slug = _unique_slug(db, data.get("slug") or title)
+    words, read_time = estimate_reading_time(clean_html)
+    now = datetime.now(timezone.utc)
+
+    pub_raw = (data.get("published_at") or "").strip()
+    published_at = now if status == "published" else None
+    if pub_raw:
+        try:
+            published_at = datetime.fromisoformat(pub_raw.replace("Z", "+00:00"))
+        except ValueError:
+            pass
+
+    cover = safe_url(data.get("cover_image") or "", allow_relative=True)
+    doc = {
+        "title": title,
+        "slug": slug,
+        "excerpt": excerpt,
+        "content_html": clean_html,
+        "cover_image": cover,
+        "category": (data.get("category") or "Engineering").strip()[:60],
+        "tags": _parse_tags(data.get("tags")),
+        "status": status,
+        "featured": bool(data.get("featured", False)),
+        "seo_title": (data.get("seo_title") or "").strip()[:100],
+        "seo_description": (data.get("seo_description") or "").strip()[:200],
+        "focus_keyword": (data.get("focus_keyword") or "").strip()[:80],
+        "word_count": words,
+        "read_time": read_time,
+        "author": pdata.PROFILE["name"],
+        "published_at": published_at,
+        "created_at": now,
+        "updated_at": now,
+    }
+    res = db.blog_posts.insert_one(doc)
+    invalidate_blog_cache()
+    created = db.blog_posts.find_one({"_id": res.inserted_id})
+    return jsonify({"ok": True, "post": serialize_doc(created)}), 201
+
+
+@app.route("/api/admin/blog/<post_id>", methods=["PUT"])
+@login_required
+def admin_update_blog(post_id):
+    oid = parse_object_id(post_id)
+    if not oid:
+        return jsonify({"ok": False, "error": "Invalid post ID."}), 400
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    existing = db.blog_posts.find_one({"_id": oid})
+    if not existing:
+        return jsonify({"ok": False, "error": "Post not found."}), 404
+
+    data = request.get_json(silent=True) or {}
+    title = (data.get("title") or "").strip()
+    if len(title) < 2 or len(title) > 200:
+        return jsonify({"ok": False, "error": "Please enter a post title (2–200 characters)."}), 400
+
+    clean_html = sanitize_blog_html(data.get("content_html") or "")
+    excerpt = (data.get("excerpt") or "").strip()[:320]
+    if not excerpt:
+        plain = strip_html(clean_html)
+        excerpt = (plain[:157] + "...") if len(plain) > 160 else plain
+
+    status = "published" if data.get("status") == "published" else "draft"
+    slug = _unique_slug(db, data.get("slug") or title, exclude_id=oid)
+    words, read_time = estimate_reading_time(clean_html)
+    now = datetime.now(timezone.utc)
+
+    published_at = existing.get("published_at")
+    pub_raw = (data.get("published_at") or "").strip()
+    if pub_raw:
+        try:
+            published_at = datetime.fromisoformat(pub_raw.replace("Z", "+00:00"))
+        except ValueError:
+            pass
+    elif status == "published" and not published_at:
+        published_at = now
+
+    updates = {
+        "title": title,
+        "slug": slug,
+        "excerpt": excerpt,
+        "content_html": clean_html,
+        "cover_image": safe_url(data.get("cover_image") or "", allow_relative=True),
+        "category": (data.get("category") or "Engineering").strip()[:60],
+        "tags": _parse_tags(data.get("tags")),
+        "status": status,
+        "featured": bool(data.get("featured", False)),
+        "seo_title": (data.get("seo_title") or "").strip()[:100],
+        "seo_description": (data.get("seo_description") or "").strip()[:200],
+        "focus_keyword": (data.get("focus_keyword") or "").strip()[:80],
+        "word_count": words,
+        "read_time": read_time,
+        "published_at": published_at,
+        "updated_at": now,
+    }
+    db.blog_posts.update_one({"_id": oid}, {"$set": updates})
+    invalidate_blog_cache()
+    updated = db.blog_posts.find_one({"_id": oid})
+    return jsonify({"ok": True, "post": serialize_doc(updated)})
+
+
+@app.route("/api/admin/blog/<post_id>/toggle-publish", methods=["POST"])
+@login_required
+def admin_toggle_blog_publish(post_id):
+    oid = parse_object_id(post_id)
+    if not oid:
+        return jsonify({"ok": False, "error": "Invalid post ID."}), 400
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    doc = db.blog_posts.find_one({"_id": oid})
+    if not doc:
+        return jsonify({"ok": False, "error": "Post not found."}), 404
+
+    new_status = "draft" if doc.get("status") == "published" else "published"
+    now = datetime.now(timezone.utc)
+    updates = {"status": new_status, "updated_at": now}
+    if new_status == "published" and not doc.get("published_at"):
+        updates["published_at"] = now
+    db.blog_posts.update_one({"_id": oid}, {"$set": updates})
+    invalidate_blog_cache()
+    return jsonify({"ok": True, "post": serialize_doc(db.blog_posts.find_one({"_id": oid}))})
+
+
+@app.route("/api/admin/blog/<post_id>/duplicate", methods=["POST"])
+@login_required
+def admin_duplicate_blog(post_id):
+    oid = parse_object_id(post_id)
+    if not oid:
+        return jsonify({"ok": False, "error": "Invalid post ID."}), 400
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    doc = db.blog_posts.find_one({"_id": oid})
+    if not doc:
+        return jsonify({"ok": False, "error": "Post not found."}), 404
 
     now = datetime.now(timezone.utc)
-    c_res = db.contacts.update_many(
-        {"status": "unread"},
-        {"$set": {"status": "read", "updated_at": now}},
-    )
+    copy_doc = {k: v for k, v in doc.items() if k != "_id"}
+    copy_doc["title"] = f"{doc.get('title', 'Untitled')} (Copy)"[:200]
+    copy_doc["slug"] = _unique_slug(db, f"{doc.get('slug', 'post')}-copy")
+    copy_doc["status"] = "draft"
+    copy_doc["featured"] = False
+    copy_doc["published_at"] = None
+    copy_doc["created_at"] = now
+    copy_doc["updated_at"] = now
+    res = db.blog_posts.insert_one(copy_doc)
+    return jsonify({"ok": True, "post": serialize_doc(db.blog_posts.find_one({"_id": res.inserted_id}))}), 201
 
-    gd_updated = 0
+
+@app.route("/api/admin/blog/<post_id>", methods=["DELETE"])
+@login_required
+def admin_delete_blog(post_id):
+    oid = parse_object_id(post_id)
+    if not oid:
+        return jsonify({"ok": False, "error": "Invalid post ID."}), 400
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    res = db.blog_posts.delete_one({"_id": oid})
+    if res.deleted_count == 0:
+        return jsonify({"ok": False, "error": "Post not found."}), 404
+    invalidate_blog_cache()
+    return jsonify({"ok": True})
+
+
+# ==============================================================================
+# Admin API: Testimonials Moderation
+# ==============================================================================
+
+@app.route("/api/admin/testimonials", methods=["GET"])
+@login_required
+def admin_list_testimonials():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    status = (request.args.get("status") or "").strip()
+    query = {"status": status} if status in ("pending", "approved", "hidden") else {}
+    docs = [serialize_doc(d) for d in db.testimonials.find(query).sort("created_at", DESCENDING)]
+    return jsonify({"ok": True, "testimonials": docs})
+
+
+@app.route("/api/admin/testimonials", methods=["POST"])
+@login_required
+def admin_create_testimonial():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    quote = (data.get("quote") or "").strip()
+    if len(name) < 2 or len(quote) < 8:
+        return jsonify({"ok": False, "error": "Name and testimonial text are required."}), 400
+
     try:
-        gd_db, _ = get_gd_db()
-        if gd_db is not None:
-            gd_updated = gd_service.mark_all_read(gd_db)
-    except Exception:
-        gd_updated = 0
+        rating = max(1, min(5, int(data.get("rating", 5))))
+    except (TypeError, ValueError):
+        rating = 5
 
-    return jsonify({
-        "ok": True,
-        "contacts_updated": c_res.modified_count,
-        "greatdoctor_updated": gd_updated,
-        "unread_count": 0,
-        "unread_contacts": 0,
-        "unread_greatdoctor": 0,
-    })
+    status = data.get("status") if data.get("status") in ("pending", "approved", "hidden") else "approved"
+    doc = {
+        "name": name[:100],
+        "role": (data.get("role") or "").strip()[:120],
+        "relationship": (data.get("relationship") or "Client").strip()[:60],
+        "rating": rating,
+        "quote": quote[:800],
+        "status": status,
+        "featured": bool(data.get("featured", False)),
+        "source": "admin",
+        "created_at": datetime.now(timezone.utc),
+    }
+    res = db.testimonials.insert_one(doc)
+    invalidate_testimonial_cache()
+    return jsonify({"ok": True, "testimonial": serialize_doc(db.testimonials.find_one({"_id": res.inserted_id}))}), 201
 
 
-# --- Contact Responses CRUD ---
+@app.route("/api/admin/testimonials/<tid>", methods=["PATCH"])
+@login_required
+def admin_update_testimonial(tid):
+    oid = parse_object_id(tid)
+    if not oid:
+        return jsonify({"ok": False, "error": "Invalid testimonial ID."}), 400
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    data = request.get_json(silent=True) or {}
+    updates = {}
+    if data.get("status") in ("pending", "approved", "hidden"):
+        updates["status"] = data["status"]
+    if "featured" in data:
+        updates["featured"] = bool(data["featured"])
+    if "name" in data and str(data["name"]).strip():
+        updates["name"] = str(data["name"]).strip()[:100]
+    if "role" in data:
+        updates["role"] = str(data["role"]).strip()[:120]
+    if "quote" in data and str(data["quote"]).strip():
+        updates["quote"] = str(data["quote"]).strip()[:800]
+    if "rating" in data:
+        try:
+            updates["rating"] = max(1, min(5, int(data["rating"])))
+        except (TypeError, ValueError):
+            pass
+
+    if not updates:
+        return jsonify({"ok": False, "error": "No valid updates provided."}), 400
+
+    updates["updated_at"] = datetime.now(timezone.utc)
+    res = db.testimonials.update_one({"_id": oid}, {"$set": updates})
+    if res.matched_count == 0:
+        return jsonify({"ok": False, "error": "Testimonial not found."}), 404
+    invalidate_testimonial_cache()
+    return jsonify({"ok": True, "testimonial": serialize_doc(db.testimonials.find_one({"_id": oid}))})
+
+
+@app.route("/api/admin/testimonials/<tid>", methods=["DELETE"])
+@login_required
+def admin_delete_testimonial(tid):
+    oid = parse_object_id(tid)
+    if not oid:
+        return jsonify({"ok": False, "error": "Invalid testimonial ID."}), 400
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+
+    res = db.testimonials.delete_one({"_id": oid})
+    if res.deleted_count == 0:
+        return jsonify({"ok": False, "error": "Testimonial not found."}), 404
+    invalidate_testimonial_cache()
+    return jsonify({"ok": True})
+
+
+# ==============================================================================
+# Admin API: Contact Messages & Unified Notifications
+# ==============================================================================
 
 @app.route("/api/admin/contacts", methods=["GET"])
 @login_required
@@ -825,14 +1331,8 @@ def admin_list_contacts():
         return jsonify({"ok": False, "error": db_err}), 503
 
     status_filter = (request.args.get("status") or "").strip()
-    query = {}
-    if status_filter in ("unread", "read", "replied"):
-        query["status"] = status_filter
-
-    docs = [
-        serialize_doc(doc)
-        for doc in db.contacts.find(query).sort("created_at", DESCENDING)
-    ]
+    query = {"status": status_filter} if status_filter in ("unread", "read", "replied") else {}
+    docs = [serialize_doc(doc) for doc in db.contacts.find(query).sort("created_at", DESCENDING)]
     return jsonify({"ok": True, "contacts": docs})
 
 
@@ -842,21 +1342,18 @@ def admin_update_contact(contact_id):
     oid = parse_object_id(contact_id)
     if not oid:
         return jsonify({"ok": False, "error": "Invalid contact ID."}), 400
-
     db, db_err = get_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
 
     data = request.get_json(silent=True) or {}
     updates = {}
-
-    if "status" in data and data["status"] in ("unread", "read", "replied"):
+    if data.get("status") in ("unread", "read", "replied"):
         updates["status"] = data["status"]
     if "admin_reply" in data:
         updates["admin_reply"] = str(data["admin_reply"])[:2000]
         if updates["admin_reply"].strip() and "status" not in updates:
             updates["status"] = "replied"
-
     if not updates:
         return jsonify({"ok": False, "error": "No valid fields to update."}), 400
 
@@ -864,9 +1361,7 @@ def admin_update_contact(contact_id):
     res = db.contacts.update_one({"_id": oid}, {"$set": updates})
     if res.matched_count == 0:
         return jsonify({"ok": False, "error": "Contact not found."}), 404
-
-    updated = db.contacts.find_one({"_id": oid})
-    return jsonify({"ok": True, "contact": serialize_doc(updated)})
+    return jsonify({"ok": True, "contact": serialize_doc(db.contacts.find_one({"_id": oid}))})
 
 
 @app.route("/api/admin/contacts/<contact_id>", methods=["DELETE"])
@@ -875,7 +1370,6 @@ def admin_delete_contact(contact_id):
     oid = parse_object_id(contact_id)
     if not oid:
         return jsonify({"ok": False, "error": "Invalid contact ID."}), 400
-
     db, db_err = get_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
@@ -886,241 +1380,93 @@ def admin_delete_contact(contact_id):
     return jsonify({"ok": True})
 
 
-# --- OncoCare Daily Articles & Notes CRUD ---
-
-@app.route("/api/admin/oncocare/articles", methods=["GET"])
+@app.route("/api/admin/notifications", methods=["GET"])
 @login_required
-def admin_list_articles():
+def admin_list_notifications():
     db, db_err = get_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
 
-    docs = [
-        serialize_doc(doc)
-        for doc in db.oncocare_articles.find().sort(
-            [("read_date", DESCENDING), ("created_at", DESCENDING)]
-        )
-    ]
-    return jsonify({"ok": True, "articles": docs})
+    items = []
+    unread_contacts = db.contacts.count_documents({"status": "unread"})
+    pending_testimonials = db.testimonials.count_documents({"status": "pending"})
+
+    for doc in db.contacts.find().sort("created_at", DESCENDING).limit(40):
+        c = serialize_doc(doc)
+        msg = (c.get("message") or "").strip()
+        items.append({
+            "id": c["id"],
+            "type": "contact",
+            "title": c.get("name") or "New Message",
+            "subtitle": c.get("topic") or "General Inquiry",
+            "preview": (msg[:140] + "...") if len(msg) > 140 else msg,
+            "email": c.get("email") or "",
+            "is_read": c.get("status") != "unread",
+            "created_at": c.get("created_at") or "",
+        })
+
+    for doc in db.testimonials.find({"status": "pending"}).sort("created_at", DESCENDING).limit(20):
+        t = serialize_doc(doc)
+        q = (t.get("quote") or "").strip()
+        items.append({
+            "id": t["id"],
+            "type": "testimonial",
+            "title": f"New testimonial from {t.get('name', 'Visitor')}",
+            "subtitle": t.get("role") or "Pending approval",
+            "preview": (q[:140] + "...") if len(q) > 140 else q,
+            "is_read": False,
+            "created_at": t.get("created_at") or "",
+        })
+
+    unread_greatdoctor = 0
+    try:
+        gd_db, _ = get_gd_db()
+        if gd_db is not None:
+            gd_lessons = gd_service.list_lessons(gd_db)[:30]
+            unread_greatdoctor = gd_db.user_lesson_status.count_documents(
+                {"deleted": {"$ne": True}, "read": {"$ne": True}}
+            )
+            for l in gd_lessons:
+                wiki_summary = (l.get("wiki_info") or {}).get("summary") or ""
+                items.append({
+                    "id": l["id"],
+                    "type": "greatdoctor",
+                    "title": l.get("name") or "GreatDoctor Lesson",
+                    "subtitle": l.get("category") or "Medicine",
+                    "preview": (wiki_summary[:140] + "...") if len(wiki_summary) > 140 else wiki_summary,
+                    "is_read": bool(l.get("read")),
+                    "created_at": l.get("sent_at") or "",
+                })
+    except Exception:
+        pass
+
+    items.sort(key=lambda x: x.get("created_at") or "", reverse=True)
+    return jsonify({
+        "ok": True,
+        "notifications": items,
+        "unread_count": unread_contacts + unread_greatdoctor + pending_testimonials,
+    })
 
 
-@app.route("/api/admin/oncocare/articles", methods=["POST"])
+@app.route("/api/admin/notifications/read-all", methods=["POST"])
 @login_required
-def admin_create_article():
+def admin_notifications_read_all():
     db, db_err = get_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
-
-    data = request.get_json(silent=True) or {}
-    title = (data.get("title") or "").strip()
-    cancer_type = (data.get("cancer_type") or "General Oncology").strip()
-    source_name = (data.get("source_name") or "").strip()
-    source_url = safe_url(data.get("source_url") or "")
-    short_note = (data.get("short_note") or "").strip()
-    treatment_highlight = (data.get("treatment_highlight") or "").strip()
-    read_date = (data.get("read_date") or "").strip() or datetime.now(timezone.utc).strftime("%Y-%m-%d")
-
-    if len(title) < 3 or len(title) > 250:
-        return jsonify({"ok": False, "error": "Article title is required (3-250 chars)."}), 400
-    if len(short_note) > 1000:
-        return jsonify({"ok": False, "error": "Note must be under 1000 characters."}), 400
-
-    doc = {
-        "title": title,
-        "cancer_type": cancer_type[:80],
-        "source_name": source_name[:100],
-        "source_url": source_url,
-        "short_note": short_note,
-        "treatment_highlight": treatment_highlight[:200],
-        "read_date": read_date[:20],
-        "created_at": datetime.now(timezone.utc),
-    }
-
-    res = db.oncocare_articles.insert_one(doc)
-    invalidate_public_cache()
-    created = db.oncocare_articles.find_one({"_id": res.inserted_id})
-    return jsonify({"ok": True, "article": serialize_doc(created)}), 201
-
-
-@app.route("/api/admin/oncocare/articles/<article_id>", methods=["PUT"])
-@login_required
-def admin_update_article(article_id):
-    oid = parse_object_id(article_id)
-    if not oid:
-        return jsonify({"ok": False, "error": "Invalid article ID."}), 400
-
-    db, db_err = get_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-
-    data = request.get_json(silent=True) or {}
-    title = (data.get("title") or "").strip()
-    short_note = (data.get("short_note") or "").strip()
-    if len(title) < 3:
-        return jsonify({"ok": False, "error": "Article title is required."}), 400
-
-    updates = {
-        "title": title[:250],
-        "cancer_type": (data.get("cancer_type") or "General Oncology").strip()[:80],
-        "source_name": (data.get("source_name") or "").strip()[:100],
-        "source_url": safe_url(data.get("source_url") or ""),
-        "short_note": short_note[:1000],
-        "treatment_highlight": (data.get("treatment_highlight") or "").strip()[:200],
-        "read_date": (data.get("read_date") or "").strip()[:20] or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-        "updated_at": datetime.now(timezone.utc),
-    }
-
-    res = db.oncocare_articles.update_one({"_id": oid}, {"$set": updates})
-    if res.matched_count == 0:
-        return jsonify({"ok": False, "error": "Article not found."}), 404
-
-    invalidate_public_cache()
-    updated = db.oncocare_articles.find_one({"_id": oid})
-    return jsonify({"ok": True, "article": serialize_doc(updated)})
-
-
-@app.route("/api/admin/oncocare/articles/<article_id>", methods=["DELETE"])
-@login_required
-def admin_delete_article(article_id):
-    oid = parse_object_id(article_id)
-    if not oid:
-        return jsonify({"ok": False, "error": "Invalid article ID."}), 400
-
-    db, db_err = get_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-
-    res = db.oncocare_articles.delete_one({"_id": oid})
-    if res.deleted_count == 0:
-        return jsonify({"ok": False, "error": "Article not found."}), 404
-    invalidate_public_cache()
-    return jsonify({"ok": True})
-
-
-# --- OncoCare Most Effective Treatments CRUD ---
-
-@app.route("/api/admin/oncocare/treatments", methods=["GET"])
-@login_required
-def admin_list_treatments():
-    db, db_err = get_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-
-    docs = [
-        serialize_doc(doc)
-        for doc in db.oncocare_treatments.find().sort(
-            [("is_primary", DESCENDING), ("updated_at", DESCENDING)]
-        )
-    ]
-    return jsonify({"ok": True, "treatments": docs})
-
-
-@app.route("/api/admin/oncocare/treatments", methods=["POST"])
-@login_required
-def admin_create_treatment():
-    db, db_err = get_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-
-    data = request.get_json(silent=True) or {}
-    treatment_name = (data.get("treatment_name") or "").strip()
-    target_cancer = (data.get("target_cancer") or "").strip()
-    efficacy_summary = (data.get("efficacy_summary") or "").strip()
-    mechanism = (data.get("mechanism") or "").strip()
-    evidence_source = (data.get("evidence_source") or "").strip()
-    source_url = safe_url(data.get("source_url") or "")
-    is_primary = bool(data.get("is_primary", True))
-
-    if len(treatment_name) < 2 or len(efficacy_summary) < 3:
-        return jsonify(
-            {"ok": False, "error": "Treatment name and efficacy summary are required."}
-        ), 400
-
-    if is_primary:
-        db.oncocare_treatments.update_many({}, {"$set": {"is_primary": False}})
-
-    doc = {
-        "treatment_name": treatment_name[:180],
-        "target_cancer": target_cancer[:140] or "Multiple Malignancies",
-        "efficacy_summary": efficacy_summary[:1000],
-        "mechanism": mechanism[:400],
-        "evidence_source": evidence_source[:180],
-        "source_url": source_url,
-        "is_primary": is_primary,
-        "updated_at": datetime.now(timezone.utc),
-    }
-
-    res = db.oncocare_treatments.insert_one(doc)
-    invalidate_public_cache()
-    created = db.oncocare_treatments.find_one({"_id": res.inserted_id})
-    return jsonify({"ok": True, "treatment": serialize_doc(created)}), 201
-
-
-@app.route("/api/admin/oncocare/treatments/<treatment_id>", methods=["PUT"])
-@login_required
-def admin_update_treatment(treatment_id):
-    oid = parse_object_id(treatment_id)
-    if not oid:
-        return jsonify({"ok": False, "error": "Invalid treatment ID."}), 400
-
-    db, db_err = get_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-
-    data = request.get_json(silent=True) or {}
-    treatment_name = (data.get("treatment_name") or "").strip()
-    efficacy_summary = (data.get("efficacy_summary") or "").strip()
-    if len(treatment_name) < 2 or len(efficacy_summary) < 3:
-        return jsonify(
-            {"ok": False, "error": "Treatment name and efficacy summary are required."}
-        ), 400
-
-    is_primary = bool(data.get("is_primary", False))
-    if is_primary:
-        db.oncocare_treatments.update_many(
-            {"_id": {"$ne": oid}}, {"$set": {"is_primary": False}}
-        )
-
-    updates = {
-        "treatment_name": treatment_name[:180],
-        "target_cancer": (data.get("target_cancer") or "").strip()[:140] or "Multiple Malignancies",
-        "efficacy_summary": efficacy_summary[:1000],
-        "mechanism": (data.get("mechanism") or "").strip()[:400],
-        "evidence_source": (data.get("evidence_source") or "").strip()[:180],
-        "source_url": safe_url(data.get("source_url") or ""),
-        "is_primary": is_primary,
-        "updated_at": datetime.now(timezone.utc),
-    }
-
-    res = db.oncocare_treatments.update_one({"_id": oid}, {"$set": updates})
-    if res.matched_count == 0:
-        return jsonify({"ok": False, "error": "Treatment not found."}), 404
-
-    invalidate_public_cache()
-    updated = db.oncocare_treatments.find_one({"_id": oid})
-    return jsonify({"ok": True, "treatment": serialize_doc(updated)})
-
-
-@app.route("/api/admin/oncocare/treatments/<treatment_id>", methods=["DELETE"])
-@login_required
-def admin_delete_treatment(treatment_id):
-    oid = parse_object_id(treatment_id)
-    if not oid:
-        return jsonify({"ok": False, "error": "Invalid treatment ID."}), 400
-
-    db, db_err = get_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-
-    res = db.oncocare_treatments.delete_one({"_id": oid})
-    if res.deleted_count == 0:
-        return jsonify({"ok": False, "error": "Treatment not found."}), 404
-    invalidate_public_cache()
-    return jsonify({"ok": True})
+    now = datetime.now(timezone.utc)
+    db.contacts.update_many({"status": "unread"}, {"$set": {"status": "read", "updated_at": now}})
+    try:
+        gd_db, _ = get_gd_db()
+        if gd_db is not None:
+            gd_service.mark_all_read(gd_db)
+    except Exception:
+        pass
+    return jsonify({"ok": True, "unread_count": 0})
 
 
 # ==============================================================================
-# GreatDoctor Single-User Admin API Endpoints (No multi-user auth, no price alert)
+# Personal Tools Preserved: GreatDoctor, Habits, Finance
 # ==============================================================================
 
 @app.route("/api/admin/greatdoctor/summary", methods=["GET"])
@@ -1129,11 +1475,7 @@ def gd_summary():
     db, db_err = get_gd_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
-    return jsonify({
-        "ok": True,
-        "stats": gd_service.get_stats(db),
-        "settings": gd_service.get_settings(db),
-    })
+    return jsonify({"ok": True, "stats": gd_service.get_stats(db), "settings": gd_service.get_settings(db)})
 
 
 @app.route("/api/admin/greatdoctor/lessons", methods=["GET"])
@@ -1142,11 +1484,7 @@ def gd_list_lessons():
     db, db_err = get_gd_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
-    return jsonify({
-        "ok": True,
-        "lessons": gd_service.list_lessons(db),
-        "stats": gd_service.get_stats(db),
-    })
+    return jsonify({"ok": True, "lessons": gd_service.list_lessons(db), "stats": gd_service.get_stats(db)})
 
 
 @app.route("/api/admin/greatdoctor/lessons/<status_id>/read", methods=["POST"])
@@ -1166,8 +1504,7 @@ def gd_mark_all_read():
     db, db_err = get_gd_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
-    updated = gd_service.mark_all_read(db)
-    return jsonify({"ok": True, "updated": updated, "stats": gd_service.get_stats(db)})
+    return jsonify({"ok": True, "updated": gd_service.mark_all_read(db), "stats": gd_service.get_stats(db)})
 
 
 @app.route("/api/admin/greatdoctor/lessons/<status_id>/trash", methods=["POST"])
@@ -1178,56 +1515,6 @@ def gd_trash_lesson(status_id):
         return jsonify({"ok": False, "error": db_err}), 503
     if not gd_service.soft_delete_lesson(db, status_id):
         return jsonify({"ok": False, "error": "Lesson not found."}), 404
-    return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
-
-
-@app.route("/api/admin/greatdoctor/lessons/<status_id>/resend", methods=["POST"])
-@login_required
-def gd_resend_lesson(status_id):
-    db, db_err = get_gd_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-    try:
-        ok, err = gd_service.resend_lesson_email(db, status_id)
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 500
-    if not ok:
-        return jsonify({"ok": False, "error": err}), 400
-    return jsonify({"ok": True, "message": "Email resent successfully."})
-
-
-@app.route("/api/admin/greatdoctor/recycle-bin", methods=["GET"])
-@login_required
-def gd_list_recycle_bin():
-    db, db_err = get_gd_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-    return jsonify({
-        "ok": True,
-        "items": gd_service.list_recycle_bin(db),
-        "stats": gd_service.get_stats(db),
-    })
-
-
-@app.route("/api/admin/greatdoctor/recycle-bin/<status_id>/restore", methods=["POST"])
-@login_required
-def gd_restore_lesson(status_id):
-    db, db_err = get_gd_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-    if not gd_service.restore_lesson(db, status_id):
-        return jsonify({"ok": False, "error": "Item not found."}), 404
-    return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
-
-
-@app.route("/api/admin/greatdoctor/recycle-bin/<status_id>", methods=["DELETE"])
-@login_required
-def gd_permanent_delete(status_id):
-    db, db_err = get_gd_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-    if not gd_service.permanent_delete_lesson(db, status_id):
-        return jsonify({"ok": False, "error": "Item not found."}), 404
     return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
 
 
@@ -1242,15 +1529,6 @@ def gd_send_now():
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 500
     return jsonify({"ok": True, **result, "stats": gd_service.get_stats(db)})
-
-
-@app.route("/api/admin/greatdoctor/settings", methods=["GET"])
-@login_required
-def gd_get_settings():
-    db, db_err = get_gd_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-    return jsonify({"ok": True, "settings": gd_service.get_settings(db)})
 
 
 @app.route("/api/admin/greatdoctor/settings", methods=["PUT"])
@@ -1276,67 +1554,9 @@ def gd_update_settings():
     return jsonify({"ok": True, "settings": settings})
 
 
-@app.route("/api/admin/greatdoctor/topics", methods=["GET"])
-@login_required
-def gd_list_topics():
-    db, db_err = get_gd_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-    return jsonify({"ok": True, "topics": gd_service.list_topics(db)})
-
-
-@app.route("/api/admin/greatdoctor/topics", methods=["POST"])
-@login_required
-def gd_add_topic():
-    db, db_err = get_gd_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-    data = request.get_json(silent=True) or {}
-    name = (data.get("name") or "").strip()
-    category = (data.get("category") or "").strip()
-    query = (data.get("query") or "").strip() or name
-    if not name or not category:
-        return jsonify({"ok": False, "error": "Name and category are required."}), 400
-    topic, err = gd_service.add_topic(db, name[:160], category[:80], query[:200])
-    if err:
-        return jsonify({"ok": False, "error": err}), 409
-    return jsonify({"ok": True, "topic": topic, "stats": gd_service.get_stats(db)}), 201
-
-
-@app.route("/api/admin/greatdoctor/topics/<topic_id>", methods=["PUT"])
-@login_required
-def gd_update_topic(topic_id):
-    db, db_err = get_gd_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-    data = request.get_json(silent=True) or {}
-    name = (data.get("name") or "").strip()
-    category = (data.get("category") or "").strip()
-    query = (data.get("query") or "").strip() or name
-    if not name or not category:
-        return jsonify({"ok": False, "error": "Name and category are required."}), 400
-    ok, err = gd_service.update_topic(db, topic_id, name[:160], category[:80], query[:200])
-    if not ok:
-        return jsonify({"ok": False, "error": err}), 404
-    return jsonify({"ok": True})
-
-
-@app.route("/api/admin/greatdoctor/topics/<topic_id>", methods=["DELETE"])
-@login_required
-def gd_delete_topic(topic_id):
-    db, db_err = get_gd_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-    ok, err = gd_service.delete_topic(db, topic_id)
-    if not ok:
-        return jsonify({"ok": False, "error": err}), 404
-    return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
-
-
 @app.route("/api/cron/greatdoctor", methods=["GET", "POST"])
 @app.route("/api/cron", methods=["GET", "POST"])
 def gd_cron_trigger():
-    """Fast daily digest cron endpoint (secured with CRON_SECRET)."""
     expected_secret = os.environ.get("CRON_SECRET", "").strip()
     supplied_secret = request.headers.get("X-Cron-Secret", "").strip()
     if not supplied_secret:
@@ -1349,28 +1569,16 @@ def gd_cron_trigger():
     db, db_err = get_gd_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
-
     try:
         if request.args.get("check_time") == "1":
             s = gd_service.get_settings(db)
             now_npt = datetime.now(gd_service.NEPAL_TZ)
             if s["send_hour"] != now_npt.hour or s["send_minute"] != now_npt.minute:
-                return jsonify({
-                    "ok": True,
-                    "status": "skipped",
-                    "reason": "Not scheduled Nepal (Asia/Kathmandu) minute.",
-                    "npt_now": now_npt.strftime("%H:%M"),
-                    "scheduled_npt": f"{s['send_hour']:02d}:{s['send_minute']:02d}",
-                })
-        result = gd_service.send_daily_lesson(db, force=False)
-        return jsonify({"ok": True, **result})
+                return jsonify({"ok": True, "status": "skipped"})
+        return jsonify({"ok": True, **gd_service.send_daily_lesson(db, force=False)})
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 500
 
-
-# ==============================================================================
-# Habit Tracker Admin API & iPhone Scriptable Two-Way Sync Endpoint
-# ==============================================================================
 
 @app.route("/api/admin/habits", methods=["GET"])
 @login_required
@@ -1378,9 +1586,11 @@ def admin_get_habits():
     db, db_err = get_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
-    habit = gd_habits.get_habit(db, include_token=True)
-    sync_url = f"{request.url_root.rstrip('/')}/api/habits/sync"
-    return jsonify({"ok": True, "habit": habit, "syncUrl": sync_url})
+    return jsonify({
+        "ok": True,
+        "habit": gd_habits.get_habit(db, include_token=True),
+        "syncUrl": f"{request.url_root.rstrip('/')}/api/habits/sync",
+    })
 
 
 @app.route("/api/admin/habits/logs", methods=["POST"])
@@ -1408,44 +1618,11 @@ def admin_delete_habit_log(log_id):
     return jsonify({"ok": True, "habit": habit})
 
 
-@app.route("/api/admin/habits/settings", methods=["PUT"])
-@login_required
-def admin_update_habit_settings():
-    db, db_err = get_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-    data = request.get_json(silent=True) or {}
-    name = data.get("name") if "name" in data else None
-    baseline = data.get("startedAt") if "startedAt" in data else None
-    habit, err = gd_habits.update_settings(db, name=name, baseline_raw=baseline)
-    if err:
-        return jsonify({"ok": False, "error": err}), 400
-    return jsonify({"ok": True, "habit": habit})
-
-
-@app.route("/api/admin/habits/rotate-token", methods=["POST"])
-@login_required
-def admin_rotate_habit_token():
-    db, db_err = get_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-    _tok, from_env = gd_habits.get_effective_sync_token(db)
-    if from_env:
-        return jsonify({
-            "ok": False,
-            "error": "HABIT_SYNC_KEY is managed via environment variables.",
-        }), 400
-    new_token = gd_habits.rotate_sync_token(db)
-    return jsonify({"ok": True, "syncToken": new_token})
-
-
 @app.route("/api/habits/sync", methods=["POST"])
 def api_habits_sync():
-    """Two-way sync endpoint for the iPhone XR Scriptable HabitTracker."""
     db, db_err = get_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
-
     token = request.headers.get("X-Habit-Token", "").strip()
     if not token:
         auth_header = request.headers.get("Authorization", "")
@@ -1453,10 +1630,7 @@ def api_habits_sync():
             token = auth_header[7:].strip()
     if not gd_habits.verify_sync_token(db, token):
         return jsonify({"ok": False, "error": "Invalid or missing sync token."}), 401
-
-    payload = request.get_json(silent=True) or {}
-    merged = gd_habits.sync_from_device(db, payload)
-    food_alert = None
+    merged = gd_habits.sync_from_device(db, request.get_json(silent=True) or {})
     try:
         food_alert = gd_finance.compute_food_alert(db)
     except Exception:
@@ -1464,21 +1638,16 @@ def api_habits_sync():
     return jsonify({"ok": True, "habit": merged, "foodAlert": food_alert})
 
 
-# ==============================================================================
-# Finance Tracker Admin API & iPhone Shortcut Sync Endpoint
-# ==============================================================================
-
 @app.route("/api/admin/finance", methods=["GET"])
 @login_required
 def admin_get_finance():
     db, db_err = get_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
-    summary = gd_finance.build_summary(db)
     tok, _from_env = gd_habits.get_effective_sync_token(db)
     return jsonify({
         "ok": True,
-        "finance": summary,
+        "finance": gd_finance.build_summary(db),
         "syncUrl": f"{request.url_root.rstrip('/')}/api/finance/sync",
         "syncToken": tok,
     })
@@ -1511,12 +1680,7 @@ def admin_add_finance_entry():
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
     data = request.get_json(silent=True) or {}
-    summary, err = gd_finance.add_manual_entry(
-        db,
-        data.get("bsDate", ""),
-        data.get("description", ""),
-        data.get("amount"),
-    )
+    summary, err = gd_finance.add_manual_entry(db, data.get("bsDate", ""), data.get("description", ""), data.get("amount"))
     if err:
         return jsonify({"ok": False, "error": err}), 400
     return jsonify({"ok": True, "finance": summary}), 201
@@ -1534,33 +1698,12 @@ def admin_delete_finance_entry(entry_id):
     return jsonify({"ok": True, "finance": summary})
 
 
-@app.route("/api/admin/finance/settings", methods=["PUT"])
-@login_required
-def admin_update_finance_settings():
-    db, db_err = get_db()
-    if db is None:
-        return jsonify({"ok": False, "error": db_err}), 503
-    data = request.get_json(silent=True) or {}
-    gd_finance.save_keywords(db, data.get("unhealthyKeywords", ""))
-    return jsonify({"ok": True, "finance": gd_finance.build_summary(db)})
-
-
 @app.route("/api/finance/sync", methods=["POST"])
 def api_finance_sync():
-    """Daily sync endpoint for iPhone Apple Notes -> Shortcuts -> Portfolio backend.
-
-    Accepts JSON `{"notes": "..."}` / `{"text": "..."}` / `{"notes": ["...", "..."]}`
-    or plain text body (`text/plain`). Authenticated via `X-Finance-Token`,
-    `X-Habit-Token`, or `Authorization: Bearer <token>`.
-    """
     db, db_err = get_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
-
-    token = (
-        request.headers.get("X-Finance-Token", "").strip()
-        or request.headers.get("X-Habit-Token", "").strip()
-    )
+    token = request.headers.get("X-Finance-Token", "").strip() or request.headers.get("X-Habit-Token", "").strip()
     if not token:
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
@@ -1600,22 +1743,16 @@ def api_finance_sync():
 
 @app.route("/api/finance/food-alert", methods=["GET"])
 def api_finance_food_alert():
-    """Return latest unhealthy food alert for Scriptable (token-protected)."""
     db, db_err = get_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
-
-    token = (
-        request.headers.get("X-Finance-Token", "").strip()
-        or request.headers.get("X-Habit-Token", "").strip()
-    )
+    token = request.headers.get("X-Finance-Token", "").strip() or request.headers.get("X-Habit-Token", "").strip()
     if not token:
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
             token = auth_header[7:].strip()
     if not gd_habits.verify_sync_token(db, token):
         return jsonify({"ok": False, "error": "Invalid or missing sync token."}), 401
-
     return jsonify({"ok": True, "foodAlert": gd_finance.compute_food_alert(db)})
 
 

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Abstract humanoid robotics schematic">
+  <defs>
+    <radialGradient id="g1" cx="55%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#6c5ce7" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#1e1b36" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0b0b0f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="42%" cy="60%" r="40%">
+      <stop offset="0%" stop-color="#8ef7d4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0b0b0f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="strokeGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8b7cf6"/>
+      <stop offset="55%" stop-color="#6c5ce7"/>
+      <stop offset="100%" stop-color="#8ef7d4"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="720" fill="#0d0d13"/>
+  <rect width="1280" height="720" fill="url(#grid)"/>
+  <rect width="1280" height="720" fill="url(#g1)"/>
+  <rect width="1280" height="720" fill="url(#g2)"/>
+  <!-- Orbit rings -->
+  <circle cx="640" cy="340" r="245" fill="none" stroke="rgba(108,92,231,0.18)" stroke-width="1.2"/>
+  <circle cx="640" cy="340" r="190" fill="none" stroke="rgba(142,247,212,0.14)" stroke-width="1" stroke-dasharray="6 10"/>
+  <!-- PCB trace lines -->
+  <g fill="none" stroke="rgba(139,124,246,0.28)" stroke-width="1.8" stroke-linecap="round">
+    <path d="M220 340 H440 L485 295 H530"/>
+    <path d="M180 415 H380 L435 360 H520"/>
+    <path d="M1060 340 H840 L795 295 H750"/>
+    <path d="M1100 415 H900 L845 360 H760"/>
+    <path d="M640 90 V185"/>
+    <path d="M640 495 V620"/>
+    <path d="M560 490 L520 530 V600"/>
+    <path d="M720 490 L760 530 V600"/>
+  </g>
+  <!-- Circuit nodes -->
+  <g fill="#8ef7d4">
+    <circle cx="220" cy="340" r="4"/>
+    <circle cx="1060" cy="340" r="4"/>
+    <circle cx="640" cy="90" r="4"/>
+    <circle cx="520" cy="600" r="3.5" fill="#8b7cf6"/>
+    <circle cx="760" cy="600" r="3.5" fill="#8b7cf6"/>
+  </g>
+  <!-- Minimalist robotic head silhouette -->
+  <rect x="520" y="190" width="240" height="290" rx="68" fill="#14141e" stroke="url(#strokeGrad)" stroke-width="2.5"/>
+  <rect x="546" y="216" width="188" height="238" rx="48" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.2"/>
+  <!-- Visor -->
+  <rect x="556" y="274" width="168" height="58" rx="29" fill="#0b0b10" stroke="rgba(142,247,212,0.35)" stroke-width="1.5"/>
+  <!-- Eyes -->
+  <circle cx="604" cy="303" r="10" fill="#8ef7d4"/>
+  <circle cx="604" cy="303" r="20" fill="#8ef7d4" fill-opacity="0.16"/>
+  <circle cx="676" cy="303" r="10" fill="#8ef7d4"/>
+  <circle cx="676" cy="303" r="20" fill="#8ef7d4" fill-opacity="0.16"/>
+  <!-- Core audio/sensor bar -->
+  <rect x="598" y="382" width="84" height="6" rx="3" fill="url(#strokeGrad)" opacity="0.8"/>
+  <rect x="614" y="400" width="52" height="4" rx="2" fill="rgba(255,255,255,0.18)"/>
+  <!-- Side ear modules -->
+  <rect x="496" y="280" width="24" height="72" rx="10" fill="#191926" stroke="rgba(108,92,231,0.55)" stroke-width="1.5"/>
+  <rect x="760" y="280" width="24" height="72" rx="10" fill="#191926" stroke="rgba(108,92,231,0.55)" stroke-width="1.5"/>
+  <!-- Neck pins -->
+  <rect x="596" y="480" width="16" height="32" rx="4" fill="#1d1d2b" stroke="rgba(255,255,255,0.1)"/>
+  <rect x="632" y="480" width="16" height="32" rx="4" fill="#1d1d2b" stroke="rgba(255,255,255,0.1)"/>
+  <rect x="668" y="480" width="16" height="32" rx="4" fill="#1d1d2b" stroke="rgba(255,255,255,0.1)"/>
+</svg>

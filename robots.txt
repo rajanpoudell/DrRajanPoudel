@@ -2,10 +2,11 @@ User-agent: *
 Allow: /
 Allow: /about
 Allow: /skills
-Allow: /oncocare
+Allow: /blog
 Allow: /contact
 Disallow: /admin
 Disallow: /admin/
 Disallow: /api/
+Disallow: /testimonials/submit
 
 Sitemap: https://rajan-poudel.com.np/sitemap.xml

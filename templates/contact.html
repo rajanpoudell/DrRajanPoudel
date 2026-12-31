@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Contact Rajan Poudel (Dr. Rajan Poudel) | Chitwan, Nepal{% endblock %}
-{% block meta_description %}Contact Rajan Poudel (Dr. Rajan Poudel) for clinical medicine, OncoCare oncology research discussions, or software development collaborations via email, phone, or message.{% endblock %}
+{% block title %}Contact Rajan Poudel | Software Roles, Projects &amp; Teaching{% endblock %}
+{% block meta_description %}Contact Rajan Poudel for web development, app development, software engineering roles, freelance builds, or science and programming instruction.{% endblock %}
 {% block canonical %}{{ site_url }}/contact{% endblock %}
-{% block hreflang_en %}{{ site_url }}/contact{% endblock %}
-{% block og_title %}Contact Rajan Poudel (Dr. Rajan Poudel){% endblock %}
-{% block og_description %}Reach Rajan Poudel (Dr. Rajan Poudel) directly for medicine, OncoCare research, or software collaborations.{% endblock %}
+{% block hreflang %}{{ site_url }}/contact{% endblock %}
+{% block og_title %}Contact Rajan Poudel{% endblock %}
+{% block og_description %}Reach out to Rajan Poudel in Bharatpur, Chitwan, Nepal for software development, collaborations, or teaching.{% endblock %}
 {% block og_url %}{{ site_url }}/contact{% endblock %}
 
 {% block structured_data %}
@@ -15,29 +15,14 @@
   "@graph": [
     {
       "@type": "ContactPage",
-      "@id": "{{ site_url }}/contact#webpage",
       "url": "{{ site_url }}/contact",
-      "name": "Contact Rajan Poudel (Dr. Rajan Poudel)",
-      "description": "Direct contact page for Rajan Poudel (Dr. Rajan Poudel), MBBS student and software developer in Nepal.",
-      "mainEntity": {
-        "@type": "Person",
-        "@id": "{{ site_url }}/#person",
-        "name": "Rajan Poudel",
-        "alternateName": ["Dr. Rajan Poudel", "Dr Rajan Poudel"],
-        "email": "info@rajan-poudel.com.np",
-        "telephone": "+977-9802922270",
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Bharatpur, Chitwan",
-          "addressRegion": "Bagmati Province",
-          "addressCountry": "NP"
-        }
-      }
+      "name": "Contact Rajan Poudel",
+      "mainEntity": { "@id": "{{ site_url }}/#person" }
     },
     {
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Rajan Poudel", "item": "{{ site_url }}/" },
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "{{ site_url }}/" },
         { "@type": "ListItem", "position": 2, "name": "Contact", "item": "{{ site_url }}/contact" }
       ]
     }
@@ -47,80 +32,155 @@
 {% endblock %}
 
 {% block content %}
-<section class="page-hero section">
+<section class="page-hero">
     <div class="container">
-        <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
             <a href="{{ url_for('index') }}">Home</a>
             <span aria-hidden="true">/</span>
             <span aria-current="page">Contact</span>
         </nav>
-
-        <div class="section-tag" style="margin-bottom:16px;"><i class="ri-mail-send-line" aria-hidden="true"></i> Contact</div>
-        <h1 class="page-hero-title">Contact <span style="color:var(--accent);">Rajan Poudel</span></h1>
-        <p class="page-hero-sub">Reach Dr. Rajan Poudel for clinical medicine, OncoCare oncology research discussions, or software development collaborations.</p>
+        <span class="eyebrow eyebrow-mint">Available for Work</span>
+        <h1 class="page-title">Let's <span class="grad-text">Connect</span></h1>
+        <p class="page-subtitle">
+            Open to web development, app development, software engineering roles, freelance projects, and tutoring.
+        </p>
     </div>
 </section>
 
-<section class="contact section" style="padding-top:20px;">
+<section class="section" style="padding-top:24px;">
     <div class="container">
         <div class="contact-grid">
-            <div class="contact-info">
-                <h2>Open a channel.<br>Start a ripple.</h2>
-                <p>Based in Bharatpur, Chitwan, Nepal. Send a message using the quick form or reach out directly via email or phone.</p>
+            <div>
+                <h2 class="section-title" style="margin-top:0;font-size:32px;">Direct Contact</h2>
+                <p class="section-lead" style="margin-top:12px;">
+                    Prefer email or phone? Reach out directly and I will respond promptly.
+                </p>
 
-                <div class="contact-detail">
-                    <div class="contact-detail-icon"><i class="ri-mail-line" aria-hidden="true"></i></div>
-                    <div class="contact-detail-text">
-                        <span>Email</span>
-                        <a href="mailto:info@rajan-poudel.com.np">info@rajan-poudel.com.np</a>
-                    </div>
-                </div>
-
-                <div class="contact-detail">
-                    <div class="contact-detail-icon"><i class="ri-phone-line" aria-hidden="true"></i></div>
-                    <div class="contact-detail-text">
-                        <span>Phone</span>
-                        <a href="tel:+9779802922270">+977 9802922270</a>
-                    </div>
-                </div>
-
-                <div class="contact-detail">
-                    <div class="contact-detail-icon"><i class="ri-map-pin-line" aria-hidden="true"></i></div>
-                    <div class="contact-detail-text">
-                        <span>Location</span>
-                        <span>Bharatpur, Chitwan, Nepal</span>
-                    </div>
-                </div>
-
-                <div class="social-links">
-                    <a href="https://www.youtube.com/@drrajanpoudel" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
-                        <i class="ri-youtube-fill" aria-hidden="true"></i>
-                    </a>
-                    <a href="https://www.instagram.com/_rajanpoudel" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-                        <i class="ri-instagram-line" aria-hidden="true"></i>
-                    </a>
-                    <a href="https://www.tiktok.com/@_rajanpoudel" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
-                        <i class="ri-tiktok-fill" aria-hidden="true"></i>
-                    </a>
-                    <a href="https://www.facebook.com/rajann.poudel" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-                        <i class="ri-facebook-fill" aria-hidden="true"></i>
-                    </a>
-                    <a href="https://www.linkedin.com/in/rajanpoudel-np/" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-                        <i class="ri-linkedin-fill" aria-hidden="true"></i>
-                    </a>
-                    <a href="{{ url_for('oncocare') }}" class="social-link" aria-label="OncoCare Portal">
-                        <i class="ri-microscope-line" aria-hidden="true"></i>
-                    </a>
-                    <a href="mailto:info@rajan-poudel.com.np" class="social-link" aria-label="Email">
+                <div class="contact-info-list">
+                    <div class="contact-row">
                         <i class="ri-mail-line" aria-hidden="true"></i>
-                    </a>
+                        <div>
+                            <span>Email</span>
+                            <a href="mailto:{{ profile.email }}">{{ profile.email }}</a>
+                        </div>
+                    </div>
+                    <div class="contact-row">
+                        <i class="ri-phone-line" aria-hidden="true"></i>
+                        <div>
+                            <span>Phone</span>
+                            <a href="tel:{{ profile.phone_href }}">{{ profile.phone_display }}</a>
+                        </div>
+                    </div>
+                    <div class="contact-row">
+                        <i class="ri-map-pin-line" aria-hidden="true"></i>
+                        <div>
+                            <span>Location</span>
+                            <strong>{{ profile.location }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="social-row">
+                    <a href="{{ profile.linkedin_url }}" class="social-btn" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="ri-linkedin-fill"></i></a>
+                    <a href="{{ profile.youtube_url }}" class="social-btn" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i class="ri-youtube-fill"></i></a>
+                    <a href="{{ profile.instagram_url }}" class="social-btn" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="ri-instagram-line"></i></a>
+                    <a href="{{ profile.tiktok_url }}" class="social-btn" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><i class="ri-tiktok-fill"></i></a>
+                    <a href="{{ profile.facebook_url }}" class="social-btn" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="ri-facebook-fill"></i></a>
                 </div>
             </div>
 
-            <div class="contact-form-wrapper" id="contactWizard">
-                {% include "_contact_wizard.html" %}
+            <div class="form-card">
+                <div id="contactAlert"></div>
+                <form id="contactForm" novalidate>
+                    <!-- Honeypot -->
+                    <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
+
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label class="form-label" for="cName">Your Name</label>
+                            <input class="form-control" type="text" id="cName" name="name" placeholder="Full name" required minlength="2" maxlength="120">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="cEmail">Email Address</label>
+                            <input class="form-control" type="email" id="cEmail" name="email" placeholder="you@company.com" required maxlength="180">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="cTopic">Inquiry Type</label>
+                        <select class="form-control" id="cTopic" name="topic">
+                            <option value="Software / Web Development Role">Software / Web Development Role</option>
+                            <option value="App Development Project">App Development Project</option>
+                            <option value="Freelance Project">Freelance Project</option>
+                            <option value="Teaching / Tutoring">Teaching / Tutoring</option>
+                            <option value="Research / Collaboration">Research / Collaboration</option>
+                            <option value="General Inquiry">General Inquiry</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="cMessage">Message</label>
+                        <textarea class="form-control" id="cMessage" name="message" placeholder="Share details about the role, project, timeline, or question..." required minlength="5" maxlength="3000"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width:100%;" id="cSubmitBtn">
+                        <i class="ri-send-plane-line" aria-hidden="true"></i> Send Message
+                    </button>
+                </form>
             </div>
         </div>
     </div>
 </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    const form = document.getElementById('contactForm');
+    const alertBox = document.getElementById('contactAlert');
+    const btn = document.getElementById('cSubmitBtn');
+    if (!form) return;
+
+    function showAlert(msg, ok) {
+        alertBox.className = 'alert-box ' + (ok ? 'alert-success' : 'alert-error');
+        alertBox.textContent = msg;
+    }
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        alertBox.className = '';
+        alertBox.textContent = '';
+
+        const payload = {
+            name: form.name.value.trim(),
+            email: form.email.value.trim(),
+            topic: form.topic.value,
+            message: form.message.value.trim(),
+            website: form.website.value,
+        };
+        if (payload.name.length < 2) return showAlert('Please enter your name.', false);
+        if (!payload.email.includes('@')) return showAlert('Please enter a valid email address.', false);
+        if (payload.message.length < 5) return showAlert('Please write a short message.', false);
+
+        btn.disabled = true;
+        btn.innerHTML = 'Sending...';
+        try {
+            const res = await fetch('/api/contact', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || 'Could not send message.');
+            showAlert(data.message || 'Message sent successfully!', true);
+            form.reset();
+        } catch (err) {
+            showAlert(err.message, false);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="ri-send-plane-line" aria-hidden="true"></i> Send Message';
+        }
+    });
+})();
+</script>
 {% endblock %}

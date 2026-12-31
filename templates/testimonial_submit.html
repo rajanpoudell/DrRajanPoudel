@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Share a Testimonial | Rajan Poudel{% endblock %}
+{% block meta_description %}Submit a brief testimonial or recommendation for Rajan Poudel.{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block canonical %}{{ site_url }}/testimonials/submit{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top:56px;">
+    <div class="container">
+        <div style="max-width:600px;margin:0 auto;">
+            <div style="text-align:center;margin-bottom:32px;">
+                <span class="eyebrow eyebrow-mint">Quick Feedback</span>
+                <h1 class="page-title" style="font-size:clamp(30px,4vw,44px);margin-top:12px;">Leave a Testimonial</h1>
+                <p style="margin-top:12px;color:var(--text-secondary);font-size:15.5px;">
+                    Worked, collaborated, or studied with Rajan Poudel? Thank you for sharing a brief note — it will be reviewed before appearing on the portfolio.
+                </p>
+            </div>
+
+            <div class="form-card">
+                <div id="tAlert"></div>
+                <form id="testimonialForm" novalidate>
+                    <!-- Honeypot -->
+                    <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
+
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label class="form-label" for="tName">Full Name *</label>
+                            <input class="form-control" type="text" id="tName" name="name" placeholder="Your name" required minlength="2" maxlength="100">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="tRole">Role / Organization</label>
+                            <input class="form-control" type="text" id="tRole" name="role" placeholder="e.g., Founder, Teacher, Student" maxlength="120">
+                        </div>
+                    </div>
+
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label class="form-label" for="tRel">How do you know Rajan?</label>
+                            <select class="form-control" id="tRel" name="relationship">
+                                <option value="Client">Client</option>
+                                <option value="Colleague">Colleague / Teammate</option>
+                                <option value="Student">Student</option>
+                                <option value="Mentor / Faculty">Mentor / Faculty</option>
+                                <option value="Collaborator">Collaborator</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Rating</label>
+                            <div class="star-picker" id="starPicker" role="radiogroup" aria-label="Rating out of 5 stars">
+                                {% for n in range(1, 6) %}
+                                <button type="button" class="star-btn is-active" data-val="{{ n }}" aria-label="{{ n }} star{% if n > 1 %}s{% endif %}">
+                                    <i class="ri-star-fill" aria-hidden="true"></i>
+                                </button>
+                                {% endfor %}
+                            </div>
+                            <input type="hidden" id="tRating" name="rating" value="5">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="tQuote">Your Testimonial *</label>
+                        <textarea class="form-control" id="tQuote" name="quote" placeholder="Share a few sentences about your experience working or learning with Rajan..." required minlength="12" maxlength="800"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width:100%;" id="tSubmitBtn">
+                        <i class="ri-send-plane-line" aria-hidden="true"></i> Submit Testimonial
+                    </button>
+                </form>
+            </div>
+
+            <div style="text-align:center;margin-top:22px;">
+                <a href="{{ url_for('index') }}" style="font-size:13.5px;color:var(--text-secondary);">
+                    <i class="ri-arrow-left-line" aria-hidden="true"></i> Back to Rajan Poudel's Portfolio
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    const picker = document.getElementById('starPicker');
+    const ratingInput = document.getElementById('tRating');
+    if (picker && ratingInput) {
+        const stars = picker.querySelectorAll('.star-btn');
+        const setRating = (val) => {
+            ratingInput.value = val;
+            stars.forEach(s => s.classList.toggle('is-active', Number(s.dataset.val) <= val));
+        };
+        stars.forEach(s => s.addEventListener('click', () => setRating(Number(s.dataset.val))));
+    }
+
+    const form = document.getElementById('testimonialForm');
+    const alertBox = document.getElementById('tAlert');
+    const btn = document.getElementById('tSubmitBtn');
+    if (!form) return;
+
+    function show(msg, ok) {
+        alertBox.className = 'alert-box ' + (ok ? 'alert-success' : 'alert-error');
+        alertBox.textContent = msg;
+    }
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const payload = {
+            name: form.name.value.trim(),
+            role: form.role.value.trim(),
+            relationship: form.relationship.value,
+            rating: Number(ratingInput.value || 5),
+            quote: form.quote.value.trim(),
+            website: form.website.value,
+        };
+        if (payload.name.length < 2) return show('Please enter your name.', false);
+        if (payload.quote.length < 12) return show('Please write at least a brief testimonial (12+ characters).', false);
+
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+        try {
+            const res = await fetch('/api/testimonials', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || 'Could not submit testimonial.');
+            show(data.message || 'Thank you! Your testimonial was submitted for review.', true);
+            form.reset();
+            if (ratingInput) ratingInput.value = '5';
+            picker.querySelectorAll('.star-btn').forEach(s => s.classList.add('is-active'));
+        } catch (err) {
+            show(err.message, false);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="ri-send-plane-line" aria-hidden="true"></i> Submit Testimonial';
+        }
+    });
+})();
+</script>
+{% endblock %}

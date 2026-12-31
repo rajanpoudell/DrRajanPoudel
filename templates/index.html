@@ -1,7 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Rajan Poudel (Dr. Rajan Poudel) | MBBS Student &amp; Developer{% endblock %}
-{% block meta_description %}Official website of Rajan Poudel (Dr. Rajan Poudel), MBBS student at Chitwan Medical College in Nepal, software developer, founder of GlobSoft Tech, and creator of OncoCare.{% endblock %}
+{% block title %}Rajan Poudel | Software Developer, MBBS Student &amp; Educator{% endblock %}
+{% block meta_description %}Official portfolio of Rajan Poudel — software developer, first-year MBBS student at Chitwan Medical College, founder of GlobSoft Tech, and educator in Bharatpur, Nepal. Open to software and teaching roles.{% endblock %}
+{% block canonical %}{{ site_url }}/{% endblock %}
+{% block hreflang %}{{ site_url }}/{% endblock %}
+{% block og_type %}profile{% endblock %}
+{% block og_title %}Rajan Poudel | Software Developer, MBBS Student &amp; Educator{% endblock %}
+{% block og_description %}Software developer, MBBS student at Chitwan Medical College, and founder of GlobSoft Tech. Available for web, app, software engineering, and teaching roles.{% endblock %}
+{% block og_url %}{{ site_url }}/{% endblock %}
+{% block twitter_title %}Rajan Poudel | Software Developer &amp; MBBS Student{% endblock %}
+{% block twitter_description %}Software developer, MBBS student at Chitwan Medical College, and founder of GlobSoft Tech in Nepal.{% endblock %}
 
 {% block structured_data %}
 <script type="application/ld+json">
@@ -12,31 +20,18 @@
       "@type": "Person",
       "@id": "{{ site_url }}/#person",
       "name": "Rajan Poudel",
-      "alternateName": [
-        "Dr. Rajan Poudel",
-        "Dr Rajan Poudel",
-        "Rajan Poudel Nepal",
-        "Rajan Poudel MBBS",
-        "Rajan Poudel CMC"
-      ],
-      "honorificPrefix": "Dr.",
       "givenName": "Rajan",
       "familyName": "Poudel",
-      "disambiguatingDescription": "Rajan Poudel (Dr. Rajan Poudel) is an MBBS student at Chitwan Medical College in Nepal, self-taught software developer, founder of GlobSoft Tech, and creator of the OncoCare oncology research portal.",
-      "jobTitle": "MBBS Student & Software Developer",
-      "description": "Rajan Poudel (Dr. Rajan Poudel) is an MBBS student at Chitwan Medical College in Nepal, self-taught full-stack software developer, founder of GlobSoft Tech, and curator of OncoCare.",
+      "jobTitle": "Software Developer & MBBS Student",
+      "description": "First-year MBBS student at Chitwan Medical College, software developer, founder of GlobSoft Tech, and educator based in Bharatpur, Chitwan, Nepal.",
       "url": "{{ site_url }}/",
-      "mainEntityOfPage": "{{ site_url }}/",
-      "email": "info@rajan-poudel.com.np",
+      "email": "mailto:{{ profile.email }}",
       "telephone": "+977-9802922270",
       "image": {
         "@type": "ImageObject",
         "url": "{{ site_url }}/static/img/rajan-about-opt.jpg",
-        "width": 600,
-        "height": 841,
-        "caption": "Rajan Poudel (Dr. Rajan Poudel), MBBS student and software developer at Chitwan Medical College in Nepal"
+        "caption": "Rajan Poudel — MBBS student and software developer in Nepal"
       },
-      "nationality": { "@type": "Country", "name": "Nepal" },
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "Bharatpur, Chitwan",
@@ -44,101 +39,64 @@
         "addressCountry": "NP"
       },
       "affiliation": {
-        "@type": "EducationalOrganization",
+        "@type": "CollegeOrUniversity",
         "name": "Chitwan Medical College",
-        "url": "https://cmc.edu.np/",
-        "address": { "@type": "PostalAddress", "addressCountry": "NP", "addressRegion": "Chitwan" }
+        "url": "https://cmc.edu.np/"
       },
-      "sameAs": [
-        "https://www.youtube.com/@drrajanpoudel",
-        "https://www.instagram.com/_rajanpoudel",
-        "https://www.tiktok.com/@_rajanpoudel",
-        "https://www.facebook.com/rajann.poudel",
-        "https://www.linkedin.com/in/rajanpoudel-np/",
-        "https://globsoft.vercel.app"
-      ],
-      "knowsAbout": [
-        "Medicine",
-        "MBBS",
-        "Oncology Research",
-        "Healthcare Technology",
-        "Software Development",
-        "Full Stack Development",
-        "Python",
-        "Flutter",
-        "Next.js",
-        "MongoDB",
-        "JavaScript"
-      ],
-      "worksFor": {
+      "founder": {
         "@type": "Organization",
         "name": "GlobSoft Tech",
-        "url": "https://globsoft.vercel.app"
-      }
+        "url": "{{ profile.globsoft_url }}"
+      },
+      "knowsAbout": [
+        "Python",
+        "Flask",
+        "Full-Stack Web Development",
+        "Flutter",
+        "JavaScript",
+        "MongoDB",
+        "Artificial Intelligence",
+        "Robotics",
+        "Teaching",
+        "Medicine"
+      ],
+      "sameAs": [
+        "{{ profile.linkedin_url }}",
+        "{{ profile.youtube_url }}",
+        "{{ profile.instagram_url }}",
+        "{{ profile.tiktok_url }}",
+        "{{ profile.facebook_url }}",
+        "{{ profile.globsoft_url }}"
+      ]
     },
     {
       "@type": "WebSite",
       "@id": "{{ site_url }}/#website",
       "name": "Rajan Poudel",
-      "alternateName": ["Dr. Rajan Poudel", "rajan-poudel.com.np"],
       "url": "{{ site_url }}/",
-      "publisher": { "@id": "{{ site_url }}/#person" },
-      "description": "Official portfolio and OncoCare oncology research portal of Rajan Poudel (Dr. Rajan Poudel), MBBS student and software developer in Nepal."
+      "publisher": { "@id": "{{ site_url }}/#person" }
     },
     {
       "@type": "ProfilePage",
-      "@id": "{{ site_url }}/#profile",
+      "@id": "{{ site_url }}/#profilepage",
       "url": "{{ site_url }}/",
-      "name": "Rajan Poudel (Dr. Rajan Poudel) | MBBS Student & Developer",
+      "name": "Rajan Poudel — Software Developer & MBBS Student",
       "isPartOf": { "@id": "{{ site_url }}/#website" },
       "mainEntity": { "@id": "{{ site_url }}/#person" }
     },
     {
-      "@type": "Organization",
-      "@id": "{{ site_url }}/#globsoft",
-      "name": "GlobSoft Tech",
-      "url": "https://globsoft.vercel.app",
-      "founder": { "@id": "{{ site_url }}/#person" },
-      "description": "A software and digital health venture founded by Rajan Poudel (Dr. Rajan Poudel)."
-    },
-    {
-      "@type": "ItemList",
-      "@id": "{{ site_url }}/#navigation",
-      "name": "Site Navigation",
-      "itemListElement": [
-        { "@type": "SiteNavigationElement", "position": 1, "name": "About", "description": "Biography, MBBS education at Chitwan Medical College, and GlobSoft Tech.", "url": "{{ site_url }}/about" },
-        { "@type": "SiteNavigationElement", "position": 2, "name": "Skills", "description": "Medical focus areas and full-stack software development technologies.", "url": "{{ site_url }}/skills" },
-        { "@type": "SiteNavigationElement", "position": 3, "name": "OncoCare", "description": "Daily cancer research articles and most effective oncology treatments log.", "url": "{{ site_url }}/oncocare" },
-        { "@type": "SiteNavigationElement", "position": 4, "name": "Contact", "description": "Get in touch with Rajan Poudel for medicine, OncoCare, or software projects.", "url": "{{ site_url }}/contact" }
-      ]
-    },
-    {
       "@type": "FAQPage",
       "mainEntity": [
+        {% for f in faqs %}
         {
           "@type": "Question",
-          "name": "Who is Rajan Poudel (Dr. Rajan Poudel)?",
+          "name": {{ f.q | tojson }},
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Rajan Poudel, also known as Dr. Rajan Poudel, is an MBBS student at Chitwan Medical College in Nepal, a self-taught full-stack software developer, founder of GlobSoft Tech, and creator of the OncoCare oncology research log."
+            "text": {{ f.a | tojson }}
           }
-        },
-        {
-          "@type": "Question",
-          "name": "Where does Rajan Poudel study MBBS?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Rajan Poudel (Dr. Rajan Poudel) studies MBBS at Chitwan Medical College (CMC) in Bharatpur, Chitwan, Nepal."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "What is OncoCare?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "OncoCare is the oncology reading and cancer research portal by Rajan Poudel (Dr. Rajan Poudel) at rajan-poudel.com.np/oncocare, documenting cancer research papers and the most effective treatments found so far."
-          }
-        }
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
       ]
     }
   ]
@@ -147,368 +105,560 @@
 {% endblock %}
 
 {% block content %}
-<!-- ===== Hero Section ===== -->
-<section class="hero section" id="hero" aria-labelledby="hero-heading">
-    <div class="hero-bg-glow g1" aria-hidden="true"></div>
-    <div class="hero-bg-glow g2" aria-hidden="true"></div>
+<!-- Hero -->
+<section class="hero" id="home">
+    <div class="hero-glow hero-glow-purple" aria-hidden="true"></div>
+    <div class="hero-glow hero-glow-mint" aria-hidden="true"></div>
+    <div class="hero-dots" aria-hidden="true"></div>
 
-    <!-- 3D Floating Medical Elements -->
-    <div class="hero-3d-elements" aria-hidden="true">
-        <div class="floating-element dna-helix">
-            <div class="dna-strand">
-                <div class="dna-node"></div>
-                <div class="dna-node right"></div>
-                <div class="dna-node"></div>
-                <div class="dna-node right"></div>
-                <div class="dna-node"></div>
-                <div class="dna-node right"></div>
-                <div class="dna-node"></div>
-                <div class="dna-node right"></div>
-                <div class="dna-node"></div>
-                <div class="dna-node right"></div>
-                <div class="dna-connector"></div>
-                <div class="dna-connector"></div>
-                <div class="dna-connector"></div>
-                <div class="dna-connector"></div>
-                <div class="dna-connector"></div>
+    <div class="container">
+        <div class="hero-grid">
+            <div>
+                <div class="status-pill">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    {{ profile.availability }}
+                </div>
+
+                <h1 class="hero-title">
+                    Building Software
+                    <br>That Solves
+                    <span class="line-grad">Real Problems</span>
+                </h1>
+
+                <p class="hero-desc">{{ profile.hero_summary }}</p>
+
+                <div class="hero-ctas">
+                    <a href="#projects" class="btn btn-primary">
+                        View Projects <i class="ri-arrow-right-line" aria-hidden="true"></i>
+                    </a>
+                    <a href="{{ profile.cv_url }}" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">
+                        <i class="ri-download-2-line" aria-hidden="true"></i> Download CV
+                    </a>
+                </div>
+
+                <div class="hero-stats">
+                    {% for st in profile.stats %}
+                    <div>
+                        <div class="stat-value">{{ st.value }}</div>
+                        <div class="stat-label">{{ st.label }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
             </div>
-        </div>
 
-        <div class="floating-element heartbeat-line">
-            <svg viewBox="0 0 200 60" preserveAspectRatio="none">
-                <path class="ekg-path" d="M0,30 L30,30 L40,30 L50,10 L60,50 L70,20 L80,40 L90,30 L120,30 L130,30 L140,5 L150,55 L160,15 L170,45 L180,30 L200,30"/>
-            </svg>
-        </div>
-
-        <div class="floating-element medical-cross">
-            <div class="cross-shape"></div>
-        </div>
-
-        <div class="floating-element pill-capsule">
-            <div class="pill-half left"></div>
-            <div class="pill-half right"></div>
-        </div>
-
-        <div class="floating-element stethoscope-icon">
-            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M20 8 C12 8, 6 16, 6 24 L6 36 C6 44, 12 50, 20 50 L28 50 C32 50, 36 46, 36 42 L36 38" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.6"/>
-                <circle cx="36" cy="34" r="4" stroke="var(--accent-secondary)" stroke-width="2" fill="none" opacity="0.6"/>
-                <path d="M44 8 C52 8, 58 16, 58 24 L58 36 C58 44, 52 50, 44 50 L36 50" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.6"/>
-                <circle cx="20" cy="8" r="3" fill="var(--accent)" opacity="0.5"/>
-                <circle cx="44" cy="8" r="3" fill="var(--accent-secondary)" opacity="0.5"/>
-            </svg>
-        </div>
-    </div>
-
-    <div class="hero-orbit-stage" aria-hidden="true">
-        <div class="orbit-core"></div>
-        <div class="orbit-ring"><i></i></div>
-        <div class="orbit-ring"><i></i></div>
-        <div class="orbit-ring"><i></i></div>
-        <div class="orbit-label l1"><strong>01 / BIO</strong>human signal</div>
-        <div class="orbit-label l2"><strong>02 / HEALTH</strong>clinical care</div>
-        <div class="orbit-label l3"><strong>03 / ONCOCARE</strong>cancer research</div>
-    </div>
-
-    <div class="hero-content">
-        <div class="hero-badge">
-            <div class="pulse-dot"></div>
-            <span>Dr. Rajan Poudel &bull; MBBS Student &amp; Developer</span>
-        </div>
-
-        <h1 id="hero-heading">Rajan Poudel</h1>
-
-        <p class="hero-subtitle">
-            MBBS Student<span class="sep">/</span>Software Developer<span class="sep">/</span>OncoCare
-        </p>
-
-        <p class="hero-tagline">Bridging Medicine, Oncology Research &amp; Technology in Nepal</p>
-
-        <div class="hero-buttons">
-            <a href="{{ url_for('oncocare') }}" class="btn btn-primary">
-                <i class="ri-microscope-line" aria-hidden="true"></i> Explore OncoCare
-            </a>
-            <a href="{{ url_for('contact') }}" class="btn btn-outline">
-                <i class="ri-chat-smile-2-line" aria-hidden="true"></i> Get in Touch
-            </a>
-            <a href="{{ url_for('static', filename='Rajan-Poudel-cv.pdf') }}" class="btn btn-outline" download>
-                <i class="ri-download-2-line" aria-hidden="true"></i> Download CV
-            </a>
+            <div class="hero-portrait-card">
+                <img src="{{ url_for('static', filename='img/rajan-about-opt.jpg') }}"
+                     alt="Rajan Poudel — Software Developer and MBBS Student at Chitwan Medical College"
+                     width="420" height="520"
+                     fetchpriority="high" decoding="async">
+                <div class="portrait-caption">
+                    <div>
+                        <strong>Rajan Poudel</strong>
+                        <span>Chitwan Medical College</span>
+                    </div>
+                    <span class="pin-tag">Bharatpur, NP</span>
+                </div>
+            </div>
         </div>
     </div>
 </section>
 
-<div class="signal-rail" aria-hidden="true">
-    <div class="signal-track">
-        <span>medicine × technology</span><span>oncocare research</span><span>globsoft tech</span><span>human-first care</span>
-        <span>medicine × technology</span><span>oncocare research</span><span>globsoft tech</span><span>human-first care</span>
+<!-- Marquee -->
+<div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+        {% for _ in range(2) %}
+            {% for item in marquee_items %}
+            <div class="marquee-item">
+                <span class="marquee-dot"></span>
+                {{ item }}
+            </div>
+            {% endfor %}
+        {% endfor %}
     </div>
 </div>
 
-<!-- ===== Quick Navigation Cards (Strong Internal Sitelink Signals) ===== -->
-<section class="section sitelink-hub" aria-label="Explore portfolio sections">
+<!-- Selected Projects -->
+<section class="section" id="projects">
     <div class="container">
-        <div class="hub-grid reveal">
-            <a href="{{ url_for('about') }}" class="hub-card">
-                <span class="hub-num">01 /</span>
-                <h3>About</h3>
-                <p>MBBS journey at Chitwan Medical College, GlobSoft Tech &amp; background.</p>
-                <span class="hub-arrow">Explore &rarr;</span>
-            </a>
-            <a href="{{ url_for('skills') }}" class="hub-card">
-                <span class="hub-num">02 /</span>
-                <h3>Skills</h3>
-                <p>Clinical medicine, oncology reading, Python, Next.js, Flutter &amp; MongoDB.</p>
-                <span class="hub-arrow">Explore &rarr;</span>
-            </a>
-            <a href="{{ url_for('oncocare') }}" class="hub-card is-accent">
-                <span class="hub-num">03 /</span>
-                <h3>OncoCare</h3>
-                <p>Daily cancer research articles and most effective treatments found so far.</p>
-                <span class="hub-arrow">Open Portal &rarr;</span>
-            </a>
-            <a href="{{ url_for('contact') }}" class="hub-card">
-                <span class="hub-num">04 /</span>
-                <h3>Contact</h3>
-                <p>Reach Dr. Rajan Poudel for medicine, oncology, or software collaborations.</p>
-                <span class="hub-arrow">Message &rarr;</span>
-            </a>
-        </div>
-    </div>
-</section>
-
-<!-- ===== About Section ===== -->
-<section class="about section" id="about" aria-labelledby="about-heading">
-    <div class="container">
-        <div class="section-header reveal">
-            <div class="section-tag"><i class="ri-user-line" aria-hidden="true"></i> About Me</div>
-            <h2 class="section-title" id="about-heading">The human behind the pulse.</h2>
-        </div>
-
-        <div class="about-grid">
-            <div class="about-image-wrapper reveal">
-                <div class="about-image-card">
-                    <img src="{{ url_for('static', filename='img/rajan-about-opt.jpg') }}" alt="Rajan Poudel (Dr. Rajan Poudel), MBBS student at Chitwan Medical College and software developer from Nepal" width="600" height="841" loading="lazy" decoding="async">
-                </div>
-                <div class="about-image-decor" aria-hidden="true"></div>
-                <div class="about-image-decor2" aria-hidden="true"></div>
-            </div>
-
-            <div class="about-text reveal reveal-delay-2">
-                <h2>I'm <span class="highlight">Rajan Poudel</span></h2>
-                <p class="about-role">Dr. Rajan Poudel &bull; MBBS Student &amp; Founder of GlobSoft Tech</p>
-                <p>
-                    I am <strong>Rajan Poudel</strong> (also known as <strong>Dr. Rajan Poudel</strong>), a first-year MBBS student at <strong>Chitwan Medical College</strong> (CMC) in Nepal with a strong focus on clinical medicine, human biology, and oncology. As a self-taught full-stack software developer and founder of <a href="https://globsoft.vercel.app" target="_blank" rel="noopener noreferrer">GlobSoft Tech</a>, I combine healthcare knowledge with software engineering to build practical digital solutions and log cancer research on <a href="{{ url_for('oncocare') }}">OncoCare</a>.
-                </p>
-
-                <div class="about-stats">
-                    <div class="stat-card">
-                        <div class="stat-number">1st</div>
-                        <div class="stat-label">Year MBBS</div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-number">{{ article_count if article_count else 'Daily' }}</div>
-                        <div class="stat-label">OncoCare Reads</div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-number">GlobSoft</div>
-                        <div class="stat-label">Chitwan, Nepal</div>
-                    </div>
-                </div>
-
-                <div class="about-tags">
-                    <span class="about-tag"><i class="ri-stethoscope-line" aria-hidden="true"></i>Clinical Medicine</span>
-                    <span class="about-tag"><i class="ri-microscope-line" aria-hidden="true"></i>Oncology Research</span>
-                    <span class="about-tag"><i class="ri-code-s-slash-line" aria-hidden="true"></i>Full Stack Development</span>
-                    <span class="about-tag"><i class="ri-terminal-box-line" aria-hidden="true"></i>Python</span>
-                    <span class="about-tag"><i class="ri-flutter-line" aria-hidden="true"></i>Flutter</span>
-                    <span class="about-tag"><i class="ri-team-line" aria-hidden="true"></i>Leadership</span>
-                </div>
-
-                <div style="margin-top:26px;">
-                    <a href="{{ url_for('about') }}" class="btn btn-outline btn-sm">
-                        Read Full Bio <i class="ri-arrow-right-line" aria-hidden="true"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ===== Skills / Medical & Tech Competencies Section ===== -->
-<section class="skills section" id="skills" aria-labelledby="skills-heading">
-    <div class="container">
-        <div class="section-header reveal">
-            <div class="section-tag"><i class="ri-stethoscope-line" aria-hidden="true"></i> Skills &amp; Focus</div>
-            <h2 class="section-title" id="skills-heading">Medical &amp; Software Focus</h2>
-            <p class="section-subtitle">Clinical training at Chitwan Medical College combined with self-taught full-stack engineering.</p>
-        </div>
-
-        <div class="skills-grid">
-            <article class="skill-card reveal reveal-delay-1" data-skill="90">
-                <div class="skill-icon-wrap"><i class="ri-heart-pulse-line" aria-hidden="true"></i></div>
-                <h3>Anatomy &amp; Physiology</h3>
-                <div class="skill-bar-bg"><div class="skill-bar-fill"></div></div>
-                <p class="skill-level">Core MBBS</p>
-            </article>
-
-            <article class="skill-card reveal reveal-delay-2" data-skill="85">
-                <div class="skill-icon-wrap"><i class="ri-stethoscope-line" aria-hidden="true"></i></div>
-                <h3>Clinical Medicine</h3>
-                <div class="skill-bar-bg"><div class="skill-bar-fill"></div></div>
-                <p class="skill-level">Active Training</p>
-            </article>
-
-            <article class="skill-card reveal reveal-delay-3" data-skill="85">
-                <div class="skill-icon-wrap"><i class="ri-microscope-line" aria-hidden="true"></i></div>
-                <h3>Oncology Reading</h3>
-                <div class="skill-bar-bg"><div class="skill-bar-fill"></div></div>
-                <p class="skill-level">Daily Log (OncoCare)</p>
-            </article>
-
-            <article class="skill-card reveal reveal-delay-4" data-skill="80">
-                <div class="skill-icon-wrap"><i class="ri-shield-cross-line" aria-hidden="true"></i></div>
-                <h3>Preventive Health</h3>
-                <div class="skill-bar-bg"><div class="skill-bar-fill"></div></div>
-                <p class="skill-level">Community Focus</p>
-            </article>
-
-            <article class="skill-card reveal reveal-delay-5" data-skill="92">
-                <div class="skill-icon-wrap"><i class="ri-terminal-box-line" aria-hidden="true"></i></div>
-                <h3>Python &amp; Flask</h3>
-                <div class="skill-bar-bg"><div class="skill-bar-fill"></div></div>
-                <p class="skill-level">Backend &amp; Automation</p>
-            </article>
-
-            <article class="skill-card reveal reveal-delay-6" data-skill="90">
-                <div class="skill-icon-wrap"><i class="ri-javascript-line" aria-hidden="true"></i></div>
-                <h3>Next.js &amp; JavaScript</h3>
-                <div class="skill-bar-bg"><div class="skill-bar-fill"></div></div>
-                <p class="skill-level">Full Stack Web</p>
-            </article>
-
-            <article class="skill-card reveal reveal-delay-7" data-skill="85">
-                <div class="skill-icon-wrap"><i class="ri-flutter-line" aria-hidden="true"></i></div>
-                <h3>Flutter &amp; MongoDB</h3>
-                <div class="skill-bar-bg"><div class="skill-bar-fill"></div></div>
-                <p class="skill-level">Apps &amp; Databases</p>
-            </article>
-
-            <article class="skill-card reveal reveal-delay-8" data-skill="85">
-                <div class="skill-icon-wrap"><i class="ri-team-line" aria-hidden="true"></i></div>
-                <h3>Leadership</h3>
-                <div class="skill-bar-bg"><div class="skill-bar-fill"></div></div>
-                <p class="skill-level">GlobSoft Tech Founder</p>
-            </article>
-        </div>
-
-        <div style="text-align:center;margin-top:36px;">
-            <a href="{{ url_for('skills') }}" class="btn btn-outline btn-sm">
-                View All Skills <i class="ri-arrow-right-line" aria-hidden="true"></i>
-            </a>
-        </div>
-    </div>
-</section>
-
-<!-- ===== OncoCare Feature Banner ===== -->
-<section class="section" aria-labelledby="oncocare-banner-heading">
-    <div class="container">
-        <div class="onco-spotlight reveal" style="margin-bottom:0;">
+        <div class="section-head-split">
             <div>
-                <span class="cat-pill" style="margin-bottom:12px;display:inline-block;">
-                    <i class="ri-microscope-line" aria-hidden="true"></i> FLAGSHIP PROJECT
-                </span>
-                <h2 id="oncocare-banner-heading" style="font-family:var(--font-display);font-size:clamp(1.7rem,3.4vw,2.6rem);margin-bottom:12px;">
-                    OncoCare <span style="color:var(--accent);">Research Log.</span>
-                </h2>
-                <p style="color:var(--text-secondary);max-width:560px;margin-bottom:20px;">
-                    My ongoing oncology portal tracking peer-reviewed cancer research articles, mechanisms, and the most effective treatments found so far.
+                <span class="eyebrow">Featured Work</span>
+                <h2 class="section-title">Selected Projects</h2>
+            </div>
+            <p class="section-lead">
+                Web applications, AI systems, robotics builds, and mobile software created for hackathons, competitions, and practical everyday use.
+            </p>
+        </div>
+
+        <div class="bento-grid">
+            {% for p in featured_projects %}
+            {% set span_cls = 'span-7' if p.size == 'wide' else ('span-5' if p.size == 'narrow' else 'span-6') %}
+            <button type="button"
+                    class="project-card {{ span_cls }}"
+                    data-title="{{ p.title }}"
+                    data-category="{{ p.category }}"
+                    data-context="{{ p.context }}"
+                    data-image="{{ p.image }}"
+                    data-stack="{{ p.stack | join(', ') }}"
+                    data-details="{{ p.details }}">
+                <img src="{{ p.image }}" alt="{{ p.title }} — {{ p.category }}" width="720" height="405" loading="lazy" decoding="async">
+                <div class="project-overlay" aria-hidden="true"></div>
+                <div class="project-body">
+                    <span class="badge badge-{{ p.badge_tone }}">{{ p.category }}</span>
+                    <div>
+                        <h3 class="project-title">{{ p.title }}</h3>
+                        <p class="project-summary">{{ p.summary }}</p>
+                        <div class="project-cta-row">
+                            <span class="btn btn-card">
+                                View Details <i class="ri-arrow-right-up-line" aria-hidden="true"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </button>
+            {% endfor %}
+        </div>
+
+        <div class="more-projects-grid">
+            {% for mp in more_projects %}
+            <article class="mini-project-card">
+                <span>{{ mp.category }}</span>
+                <h3>{{ mp.title }}</h3>
+                <p>{{ mp.summary }}</p>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- About -->
+<section class="section section-alt" id="about">
+    <div class="container">
+        <div class="about-grid">
+            <div class="about-photo">
+                <img src="{{ url_for('static', filename='img/rajan.jpg') }}"
+                     alt="Portrait of Rajan Poudel"
+                     width="502" height="580"
+                     loading="lazy" decoding="async">
+            </div>
+
+            <div class="about-copy">
+                <span class="eyebrow">About Me</span>
+                <h2 class="section-title">Bridging medicine, engineering, and education.</h2>
+                <p>
+                    I am Rajan Poudel, a first-year MBBS student at Chitwan Medical College and founder of GlobSoft Tech.
+                    Alongside medical school, I build full-stack web applications, Python automation tools, AI-assisted software,
+                    and cross-platform mobile utilities for clients and community needs.
                 </p>
-                <a href="{{ url_for('oncocare') }}" class="btn btn-primary">
-                    <i class="ri-microscope-line" aria-hidden="true"></i> Open OncoCare Portal
+                <p>
+                    My background spans leadership as former President of the Tech &amp; Robotics Club at Ankuram Academy,
+                    Regional Impact Leader at Research to Empower (ReTE), and Co-Editor of an academic science journal.
+                    I am currently open to software development roles, freelance engineering work, and teaching opportunities.
+                </p>
+
+                <div class="pillars-row">
+                    {% for pl in about_pillars %}
+                    <div class="pillar-card">
+                        <i class="{{ pl.icon }}" aria-hidden="true"></i>
+                        <h3>{{ pl.title }}</h3>
+                        <p>{{ pl.subtitle }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Skills -->
+<section class="section" id="skills">
+    <div class="container">
+        <div class="section-head-center">
+            <span class="eyebrow">Expertise</span>
+            <h2 class="section-title">Tools &amp; Skills</h2>
+            <p class="section-lead" style="margin-top:14px;">
+                A practical toolkit spanning software engineering, research, robotics, and technical communication.
+            </p>
+        </div>
+
+        <div class="skill-pills">
+            {% for sk in skill_pills %}
+            <span class="skill-pill tone-{{ sk.tone }}">
+                <span class="dot" aria-hidden="true"></span>
+                {{ sk.label }}
+            </span>
+            {% endfor %}
+        </div>
+
+        <div class="skill-bars-grid">
+            {% for bar in skill_bars %}
+            <div>
+                <div class="skill-bar-head">
+                    <span>{{ bar.name }}</span>
+                    <span>{{ bar.level }}</span>
+                </div>
+                <div class="skill-track" role="progressbar" aria-valuenow="{{ bar.pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ bar.name }}">
+                    <div class="skill-fill" style="--pct: {{ bar.pct }}%;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Experience, Education, Publications & Certifications Timeline -->
+<section class="section section-alt" id="experience">
+    <div class="container">
+        <div class="section-head-split" style="margin-bottom:32px;">
+            <div>
+                <span class="eyebrow">Career &amp; Academics</span>
+                <h2 class="section-title">Experience Timeline</h2>
+            </div>
+            <p class="section-lead">
+                Chronological overview of leadership roles, startup experience, academic milestones, publications, and certifications.
+            </p>
+        </div>
+
+        <div class="timeline-controls" role="tablist" aria-label="Filter timeline">
+            <button type="button" class="filter-tab is-active" data-tl-filter="experience" role="tab">Experience ({{ experience | length }})</button>
+            <button type="button" class="filter-tab" data-tl-filter="education" role="tab">Education ({{ education | length }})</button>
+            <button type="button" class="filter-tab" data-tl-filter="publication" role="tab">Publications ({{ publications | length }})</button>
+            <button type="button" class="filter-tab" data-tl-filter="certification" role="tab">Certifications ({{ certifications | length }}+)</button>
+            <button type="button" class="filter-tab" data-tl-filter="all" role="tab">All</button>
+        </div>
+
+        <div class="timeline-wrap" id="tlListWrap">
+            <div class="timeline-list">
+                {% for item in experience %}
+                <article class="timeline-item" data-tl-kind="experience" data-kind="experience">
+                    <div class="timeline-top">
+                        <div>
+                            <h3 class="timeline-role">{{ item.role }}</h3>
+                            <p class="timeline-org">{{ item.org }}</p>
+                        </div>
+                        <span class="timeline-period">{{ item.period }}</span>
+                    </div>
+                    <p class="timeline-desc">{{ item.summary }}</p>
+                </article>
+                {% endfor %}
+
+                {% for item in education %}
+                <article class="timeline-item hidden" data-tl-kind="education" data-kind="education">
+                    <div class="timeline-top">
+                        <div>
+                            <h3 class="timeline-role">{{ item.role }}</h3>
+                            <p class="timeline-org">{{ item.org }}</p>
+                        </div>
+                        <span class="timeline-period">{{ item.period }}</span>
+                    </div>
+                    <p class="timeline-desc">{{ item.summary }}</p>
+                </article>
+                {% endfor %}
+
+                {% for pub in publications %}
+                <article class="timeline-item hidden" data-tl-kind="publication" data-kind="publication">
+                    <div class="timeline-top">
+                        <div>
+                            <h3 class="timeline-role">{{ pub.title }}</h3>
+                            <p class="timeline-org">ResearchGate &middot; DOI: {{ pub.doi }}</p>
+                        </div>
+                        <span class="timeline-period">Published</span>
+                    </div>
+                    <p class="timeline-desc">{{ pub.summary }}</p>
+                    <a href="{{ pub.url }}" class="timeline-link" target="_blank" rel="noopener noreferrer">
+                        Read via DOI <i class="ri-external-link-line" aria-hidden="true"></i>
+                    </a>
+                </article>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="hidden" id="tlCertifications">
+            <div class="cert-grid">
+                {% for c in certifications %}
+                <div class="cert-card">
+                    <h3>{{ c.title }}</h3>
+                    <p>{{ c.issuer }} &middot; {{ c.year }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="section-lead" style="margin-top:20px;font-size:14px;">
+                Plus 30+ additional courses completed across Coursera, Great Learning, Cognitive Class, and LinkedIn Learning.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- Services -->
+<section class="section" id="services">
+    <div class="container">
+        <div class="section-head-center">
+            <span class="eyebrow">What I Offer</span>
+            <h2 class="section-title">Services</h2>
+        </div>
+
+        <div class="services-grid">
+            {% for srv in services %}
+            <article class="service-card">
+                <div class="service-icon tone-{{ srv.tone }}">
+                    <i class="{{ srv.icon }}" aria-hidden="true"></i>
+                </div>
+                <h3>{{ srv.title }}</h3>
+                <p>{{ srv.desc }}</p>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Process -->
+<section class="section section-alt" id="process">
+    <div class="container">
+        <div class="section-head-center">
+            <span class="eyebrow">How I Work</span>
+            <h2 class="section-title">Engineering Process</h2>
+        </div>
+
+        <div class="process-grid">
+            {% for step in process_steps %}
+            <article class="process-card">
+                <div class="process-num">{{ step.num }}</div>
+                <h3>{{ step.title }}</h3>
+                <p>{{ step.desc }}</p>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials -->
+<section class="section" id="testimonials">
+    <div class="container">
+        <div class="section-head-center">
+            <span class="eyebrow">Recommendations</span>
+            <h2 class="section-title">Testimonials</h2>
+            <p class="section-lead" style="margin-top:14px;">
+                Feedback from clients, students, mentors, and collaborators.
+            </p>
+        </div>
+
+        {% if testimonials %}
+        <div class="testimonials-grid">
+            {% for t in testimonials %}
+            <article class="testimonial-card">
+                <div class="stars" aria-label="{{ t.rating or 5 }} out of 5 stars">
+                    {% for _ in range(t.rating or 5) %}
+                    <i class="ri-star-fill" aria-hidden="true"></i>
+                    {% endfor %}
+                </div>
+                <p class="testimonial-quote">&ldquo;{{ t.quote }}&rdquo;</p>
+                <div class="testimonial-author">
+                    <div class="avatar-circle" aria-hidden="true">{{ (t.name or 'R')[0] | upper }}</div>
+                    <div>
+                        <strong>{{ t.name }}</strong>
+                        <span>{{ t.role or t.relationship }}</span>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="testimonials-empty">
+            <h3>Have we worked or studied together?</h3>
+            <p>No published testimonials yet. Share a brief review using the form or scan the QR code below.</p>
+            <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+                <a href="{{ url_for('testimonial_submit_page') }}" class="btn btn-primary btn-sm">
+                    <i class="ri-quill-pen-line" aria-hidden="true"></i> Write a Testimonial
+                </a>
+                <button type="button" class="btn btn-ghost btn-sm" data-open-qr>
+                    <i class="ri-qr-code-line" aria-hidden="true"></i> Share QR Code
+                </button>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if testimonials %}
+        <div class="testimonials-action-bar">
+            <a href="{{ url_for('testimonial_submit_page') }}" class="btn btn-ghost btn-sm">
+                <i class="ri-quill-pen-line" aria-hidden="true"></i> Add Testimonial
+            </a>
+            <button type="button" class="btn btn-primary btn-sm" data-open-qr>
+                <i class="ri-qr-code-line" aria-hidden="true"></i> Share QR Code
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Awards Bar -->
+<section class="awards-section" id="awards">
+    <div class="container">
+        <div class="awards-row">
+            <div class="awards-heading">
+                <span class="eyebrow">Recognition</span>
+                <h2>Awards</h2>
+            </div>
+            <div class="awards-cards">
+                {% for a in awards %}
+                <div class="award-pill">
+                    <i class="ri-award-line" aria-hidden="true"></i>
+                    <div>
+                        <strong>{{ a.title }}</strong>
+                        <span>{{ a.meta }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- From the Blog -->
+<section class="section" id="blog">
+    <div class="container">
+        <div class="section-head-split" style="margin-bottom:44px;">
+            <div>
+                <span class="eyebrow">Writing</span>
+                <h2 class="section-title">From the Blog</h2>
+            </div>
+            <div style="display:flex;justify-content:flex-end;">
+                <a href="{{ url_for('blog_list') }}" class="btn btn-ghost btn-sm">
+                    View All Posts <i class="ri-arrow-right-line" aria-hidden="true"></i>
                 </a>
             </div>
-            <div class="onco-panel-box">
-                <small style="font-family:var(--font-mono);color:var(--accent);font-size:0.72rem;display:block;margin-bottom:8px;">LIVE DATABASE</small>
-                <div style="font-family:var(--font-display);font-size:2.4rem;font-weight:700;color:var(--text-primary);line-height:1.1;">
-                    {{ article_count if article_count else 'Daily' }}
-                </div>
-                <p style="color:var(--text-secondary);font-size:0.9rem;margin-top:6px;">Oncology studies &amp; curated treatment findings.</p>
-            </div>
         </div>
+
+        {% if recent_posts %}
+        <div class="blog-grid">
+            {% for post in recent_posts %}
+            <article class="blog-card">
+                <a href="{{ url_for('blog_post', slug=post.slug) }}" class="blog-card-media">
+                    <img src="{{ post.cover_image or url_for('static', filename='img/blog-default.jpg') }}"
+                         alt="{{ post.title }}" width="640" height="360" loading="lazy" decoding="async">
+                </a>
+                <div class="blog-card-body">
+                    <div class="blog-card-meta">
+                        <span class="badge badge-purple">{{ post.category or 'Article' }}</span>
+                        <span class="blog-date">{{ post.read_time or 2 }} min read</span>
+                    </div>
+                    <h3><a href="{{ url_for('blog_post', slug=post.slug) }}">{{ post.title }}</a></h3>
+                    <p>{{ post.excerpt }}</p>
+                    <a href="{{ url_for('blog_post', slug=post.slug) }}" class="blog-read-more">
+                        Read Article <i class="ri-arrow-right-line" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <h3>Articles coming soon</h3>
+            <p>Technical guides, engineering notes, and study insights are published regularly here.</p>
+        </div>
+        {% endif %}
     </div>
 </section>
 
-<!-- ===== Contact Section (4-Step Minimal Flow) ===== -->
-<section class="contact section" id="contact" aria-labelledby="contact-heading">
+<!-- FAQ -->
+<section class="section section-alt" id="faq">
     <div class="container">
-        <div class="section-header reveal">
-            <div class="section-tag"><i class="ri-mail-send-line" aria-hidden="true"></i> Contact</div>
-            <h2 class="section-title" id="contact-heading">Make something that matters.</h2>
+        <div class="section-head-center">
+            <span class="eyebrow">Questions</span>
+            <h2 class="section-title">FAQ</h2>
         </div>
 
-        <div class="contact-grid">
-            <div class="contact-info reveal">
-                <h3>Open a channel.<br>Start a ripple.</h3>
-                <p>Medicine, oncology research on OncoCare, healthcare collaborations, or software development inquiries. Reach Rajan Poudel (Dr. Rajan Poudel) directly below.</p>
-                <div class="contact-visual" aria-hidden="true">
-                    <div class="contact-wave"></div>
-                    <em>LIVE / 24·7</em>
-                </div>
-
-                <div class="contact-detail">
-                    <div class="contact-detail-icon"><i class="ri-mail-line" aria-hidden="true"></i></div>
-                    <div class="contact-detail-text">
-                        <span>Email</span>
-                        <a href="mailto:info@rajan-poudel.com.np">info@rajan-poudel.com.np</a>
-                    </div>
-                </div>
-
-                <div class="contact-detail">
-                    <div class="contact-detail-icon"><i class="ri-phone-line" aria-hidden="true"></i></div>
-                    <div class="contact-detail-text">
-                        <span>Phone</span>
-                        <a href="tel:+9779802922270">+977 9802922270</a>
-                    </div>
-                </div>
-
-                <div class="contact-detail">
-                    <div class="contact-detail-icon"><i class="ri-global-line" aria-hidden="true"></i></div>
-                    <div class="contact-detail-text">
-                        <span>Website</span>
-                        <a href="https://rajan-poudel.com.np">rajan-poudel.com.np</a>
-                    </div>
-                </div>
-
-                <div class="social-links">
-                    <a href="https://www.youtube.com/@drrajanpoudel" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
-                        <i class="ri-youtube-fill" aria-hidden="true"></i>
-                    </a>
-                    <a href="https://www.instagram.com/_rajanpoudel" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-                        <i class="ri-instagram-line" aria-hidden="true"></i>
-                    </a>
-                    <a href="https://www.tiktok.com/@_rajanpoudel" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
-                        <i class="ri-tiktok-fill" aria-hidden="true"></i>
-                    </a>
-                    <a href="https://www.facebook.com/rajann.poudel" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-                        <i class="ri-facebook-fill" aria-hidden="true"></i>
-                    </a>
-                    <a href="https://www.linkedin.com/in/rajanpoudel-np/" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-                        <i class="ri-linkedin-fill" aria-hidden="true"></i>
-                    </a>
-                    <a href="{{ url_for('oncocare') }}" class="social-link" aria-label="OncoCare Portal">
-                        <i class="ri-microscope-line" aria-hidden="true"></i>
-                    </a>
-                    <a href="mailto:info@rajan-poudel.com.np" class="social-link" aria-label="Email">
-                        <i class="ri-mail-line" aria-hidden="true"></i>
-                    </a>
+        <div class="faq-list">
+            {% for f in faqs %}
+            <div class="faq-item">
+                <button type="button" class="faq-q" aria-expanded="false">
+                    <span>{{ f.q }}</span>
+                    <i class="ri-add-line" aria-hidden="true"></i>
+                </button>
+                <div class="faq-a">
+                    <div class="faq-a-inner">{{ f.a }}</div>
                 </div>
             </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
 
-            <div class="contact-form-wrapper reveal reveal-delay-2" id="contactWizard">
-                {% include "_contact_wizard.html" %}
+<!-- Contact CTA -->
+<section class="section" id="contact">
+    <div class="container">
+        <div class="cta-panel">
+            <span class="eyebrow eyebrow-mint">Let's Connect</span>
+            <h2>
+                Open to software roles,<br>
+                <span class="grad-text">projects &amp; teaching.</span>
+            </h2>
+            <p>
+                Looking for a dependable developer or instructor? Reach out for web development, app development, internships, or tutoring.
+            </p>
+            <div class="cta-buttons">
+                <a href="{{ url_for('contact') }}" class="btn btn-primary btn-lg">
+                    <i class="ri-chat-3-line" aria-hidden="true"></i> Send a Message
+                </a>
+                <a href="mailto:{{ profile.email }}" class="btn btn-ghost btn-lg">
+                    <i class="ri-mail-line" aria-hidden="true"></i> Email Me
+                </a>
             </div>
         </div>
     </div>
 </section>
+
+<!-- Project Details Modal -->
+<div class="modal-backdrop" id="projectModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <div>
+                <span class="eyebrow" id="pmCategory">Project</span>
+                <h3 id="pmTitle">Project Title</h3>
+            </div>
+            <button type="button" class="modal-close" aria-label="Close modal">
+                <i class="ri-close-line" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="article-cover" style="margin-bottom:20px;">
+                <img id="pmImage" src="" alt="">
+            </div>
+            <p style="font-size:13px;color:var(--mint);font-weight:600;margin-bottom:10px;" id="pmContext"></p>
+            <p style="color:var(--text-secondary);font-size:15px;line-height:1.7;" id="pmDesc"></p>
+            <div id="pmStack" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Share Testimonial QR Modal -->
+<div class="modal-backdrop" id="qrModal" data-submit-url="{{ site_url }}/testimonials/submit" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+    <div class="modal-dialog" style="max-width:440px;text-align:center;">
+        <div class="modal-header">
+            <h3 id="qrTitle">Share Testimonial QR</h3>
+            <button type="button" class="modal-close" aria-label="Close modal">
+                <i class="ri-close-line" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <p style="font-size:14px;color:var(--text-secondary);margin-bottom:18px;">
+                Scan with any phone camera to leave a testimonial for Rajan Poudel.
+            </p>
+            <div class="qr-box">
+                <img id="qrCodeImage" alt="QR Code to submit a testimonial" width="210" height="210">
+            </div>
+            <div class="copy-url-row">
+                <input type="text" id="qrShareUrl" readonly aria-label="Testimonial submission link">
+                <button type="button" class="btn btn-primary btn-sm" id="qrCopyBtn">Copy</button>
+            </div>
+            <div style="display:flex;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap;">
+                <a id="qrDownloadBtn" class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer" download="rajan-testimonial-qr.png">
+                    <i class="ri-download-line" aria-hidden="true"></i> Save QR
+                </a>
+                <a href="{{ url_for('testimonial_submit_page') }}" class="btn btn-ghost btn-sm">
+                    <i class="ri-external-link-line" aria-hidden="true"></i> Open Form
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

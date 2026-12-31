@@ -4,208 +4,136 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Admin Login | Dr. Rajan Poudel</title>
+    <title>Admin Sign In | Rajan Poudel</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css">
     <style>
-        :root {
-            --bg-primary: #0b0b0f;
-            --bg-card: rgba(25, 25, 34, 0.78);
-            --text-primary: #f5f4ed;
-            --text-secondary: #a4a3ad;
-            --accent: #d7ff3f;
-            --accent-secondary: #b28cff;
-            --accent-glow: rgba(215, 255, 63, 0.28);
-            --rose: #ff6b8b;
-            --border: rgba(245, 244, 237, 0.14);
-        }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: var(--bg-primary);
-            background-image:
-                radial-gradient(circle at 80% 10%, rgba(178, 140, 255, 0.14), transparent 28rem),
-                radial-gradient(circle at 12% 72%, rgba(215, 255, 63, 0.08), transparent 24rem);
-            color: var(--text-primary);
+            font-family: 'Inter', system-ui, sans-serif;
+            background: #0b0b0f;
+            color: #fff;
             min-height: 100vh;
             display: grid;
             place-items: center;
             padding: 20px;
-            position: relative;
-        }
-        .dot-bg {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
             background-image:
-                linear-gradient(rgba(215, 255, 63, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(215, 255, 63, 0.03) 1px, transparent 1px);
-            background-size: 56px 56px;
+                radial-gradient(circle at 28% 20%, rgba(108, 92, 231, 0.2), transparent 30rem),
+                radial-gradient(circle at 75% 80%, rgba(142, 247, 212, 0.1), transparent 26rem);
         }
-        .login-card {
-            position: relative;
-            z-index: 2;
+        .card {
             width: 100%;
-            max-width: 430px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
+            max-width: 420px;
+            background: rgba(21, 21, 28, 0.86);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 24px;
-            padding: 36px 30px;
+            padding: 36px 32px;
             backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+            box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
         }
-        .brand-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 22px;
-        }
-        .logo-icon {
-            width: 42px;
-            height: 42px;
-            border-radius: 12px;
-            background: linear-gradient(120deg, #d7ff3f, #a5e637);
-            color: #0b0b0f;
-            display: grid;
-            place-items: center;
-            font-family: 'Syne', sans-serif;
-            font-weight: 800;
-            font-size: 1.2rem;
-            box-shadow: 0 8px 22px rgba(215, 255, 63, 0.25);
-        }
-        .brand-row span {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 1.2rem;
+        .brand {
+            font-family: 'Bricolage Grotesque', system-ui, sans-serif;
             font-weight: 700;
+            font-size: 24px;
+            letter-spacing: 0.08em;
+            margin-bottom: 18px;
         }
+        .brand span { color: #8ef7d4; }
         h1 {
-            font-family: 'Syne', sans-serif;
-            font-size: 1.75rem;
-            font-weight: 700;
+            font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+            font-size: 28px;
             line-height: 1.15;
             margin-bottom: 6px;
         }
-        .sub {
-            font-family: 'DM Mono', monospace;
-            color: var(--accent);
-            font-size: 0.72rem;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            margin-bottom: 24px;
-        }
+        .sub { font-size: 14px; color: #b5b5c3; margin-bottom: 24px; }
         .alert {
             padding: 12px 14px;
             border-radius: 12px;
-            font-size: 0.85rem;
+            font-size: 13.5px;
             margin-bottom: 18px;
-            background: rgba(255, 107, 139, 0.12);
-            color: #ff8fa7;
-            border: 1px solid rgba(255, 107, 139, 0.32);
+            background: rgba(253, 121, 168, 0.12);
+            border: 1px solid rgba(253, 121, 168, 0.35);
+            color: #ff9bc0;
         }
         .alert-warn {
-            background: rgba(215, 255, 63, 0.08);
-            color: var(--accent);
-            border-color: rgba(215, 255, 63, 0.3);
+            background: rgba(142, 247, 212, 0.08);
+            border-color: rgba(142, 247, 212, 0.28);
+            color: #8ef7d4;
         }
         .field { margin-bottom: 18px; }
-        .field label {
-            display: block;
-            font-family: 'DM Mono', monospace;
-            font-size: 0.68rem;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--accent);
-            margin-bottom: 7px;
-        }
+        label { display: block; font-size: 13px; font-weight: 500; color: #d6d6e4; margin-bottom: 7px; }
         .input-wrap { position: relative; }
-        .field input {
+        input {
             width: 100%;
             padding: 12px 14px;
             border-radius: 12px;
-            border: 1px solid var(--border);
-            font-family: inherit;
-            font-size: 0.95rem;
-            background: rgba(11, 11, 15, 0.78);
-            color: var(--text-primary);
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(11, 11, 15, 0.8);
+            color: #fff;
+            font: inherit;
+            font-size: 14.5px;
         }
-        .field input:focus {
+        input:focus {
             outline: none;
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px rgba(215, 255, 63, 0.12);
+            border-color: #8b7cf6;
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.22);
         }
         .pw-toggle {
             position: absolute;
             right: 10px;
             top: 50%;
             transform: translateY(-50%);
-            background: transparent;
+            background: none;
             border: none;
-            color: var(--text-secondary);
+            color: #9e9eb2;
             cursor: pointer;
-            padding: 6px;
-            font-size: 1.05rem;
+            font-size: 18px;
+            padding: 4px;
         }
-        .pw-toggle:hover { color: var(--accent); }
-        .btn-submit {
+        .btn {
             width: 100%;
             padding: 13px 20px;
             border: none;
-            border-radius: 999px;
-            background: linear-gradient(120deg, #d7ff3f, #a5e637);
-            color: #0b0b0f;
-            font-family: inherit;
-            font-size: 0.94rem;
-            font-weight: 700;
+            border-radius: 9999px;
+            background: linear-gradient(155deg, #6c5ce7 0%, #8b7cf6 100%);
+            color: #fff;
+            font: inherit;
+            font-size: 14.5px;
+            font-weight: 600;
             cursor: pointer;
-            margin-top: 6px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 0 20px rgba(108, 92, 231, 0.45);
+            margin-top: 6px;
         }
-        .btn-submit:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 28px var(--accent-glow);
-        }
-        .back-link {
-            display: inline-flex;
+        .btn:hover { box-shadow: 0 0 28px rgba(108, 92, 231, 0.65); }
+        .back {
+            display: flex;
             align-items: center;
             justify-content: center;
             gap: 6px;
-            width: 100%;
             margin-top: 20px;
-            font-size: 0.85rem;
-            color: var(--text-secondary);
+            font-size: 13.5px;
+            color: #b5b5c3;
             text-decoration: none;
         }
-        .back-link:hover { color: var(--accent); }
-        @media (max-width: 480px) {
-            .login-card { padding: 28px 20px; border-radius: 18px; }
-            h1 { font-size: 1.5rem; }
-        }
+        .back:hover { color: #8ef7d4; }
     </style>
 </head>
 <body>
-    <div class="dot-bg" aria-hidden="true"></div>
-
-    <div class="login-card">
-        <div class="brand-row">
-            <div class="logo-icon">R</div>
-            <span>Rajan<span style="color:var(--accent)">.</span></span>
-        </div>
-
-        <h1>Dr. Rajan Poudel</h1>
-        <p class="sub">Admin Console</p>
+    <div class="card">
+        <div class="brand">RAJAN<span>.</span></div>
+        <h1>Admin Workspace</h1>
+        <p class="sub">Sign in to manage blog posts, testimonials, and messages.</p>
 
         {% if not env_configured %}
         <div class="alert alert-warn">
-            Set <code>ADMIN_USERNAME</code> and <code>ADMIN_PASSWORD</code> in your <code>.env</code> or Vercel Environment Variables.
+            Set <code>ADMIN_USERNAME</code> and <code>ADMIN_PASSWORD</code> in your environment variables.
         </div>
         {% endif %}
 
@@ -222,31 +150,29 @@
                 <label for="password">Password</label>
                 <div class="input-wrap">
                     <input type="password" id="password" name="password" required autocomplete="current-password" style="padding-right:42px;">
-                    <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password">
+                    <button type="button" class="pw-toggle" id="pwToggle" aria-label="Toggle password visibility">
                         <i class="ri-eye-line" id="pwIcon"></i>
                     </button>
                 </div>
             </div>
-            <button type="submit" class="btn-submit">
+            <button type="submit" class="btn">
                 <i class="ri-login-box-line"></i> Sign In
             </button>
         </form>
 
-        <a href="{{ url_for('index') }}" class="back-link"><i class="ri-arrow-left-line"></i> Back to Portfolio</a>
+        <a href="{{ url_for('index') }}" class="back"><i class="ri-arrow-left-line"></i> Back to Portfolio</a>
     </div>
-
     <script>
-        (function() {
-            var toggle = document.getElementById('pwToggle');
-            var input = document.getElementById('password');
-            var icon = document.getElementById('pwIcon');
-            if (toggle && input && icon) {
-                toggle.addEventListener('click', function() {
-                    var isPw = input.type === 'password';
-                    input.type = isPw ? 'text' : 'password';
-                    icon.className = isPw ? 'ri-eye-off-line' : 'ri-eye-line';
-                });
-            }
+        (function () {
+            const btn = document.getElementById('pwToggle');
+            const input = document.getElementById('password');
+            const icon = document.getElementById('pwIcon');
+            if (!btn) return;
+            btn.addEventListener('click', () => {
+                const pw = input.type === 'password';
+                input.type = pw ? 'text' : 'password';
+                icon.className = pw ? 'ri-eye-off-line' : 'ri-eye-line';
+            });
         })();
     </script>
 </body>

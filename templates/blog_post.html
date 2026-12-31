@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% set seo_title = post.seo_title or (post.title ~ ' | Rajan Poudel') %}
+{% set seo_desc = post.seo_description or post.excerpt or ('Read ' ~ post.title ~ ' by Rajan Poudel.') %}
+{% set cover_abs = (post.cover_image if (post.cover_image and post.cover_image.startswith('http')) else (site_url ~ (post.cover_image or '/static/img/blog-default.jpg'))) %}
+
+{% block title %}{{ seo_title }}{% endblock %}
+{% block meta_description %}{{ seo_desc }}{% endblock %}
+{% block robots %}{% if is_preview %}noindex, nofollow{% else %}index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1{% endif %}{% endblock %}
+{% block canonical %}{{ site_url }}/blog/{{ post.slug }}{% endblock %}
+{% block hreflang %}{{ site_url }}/blog/{{ post.slug }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ seo_title }}{% endblock %}
+{% block og_description %}{{ seo_desc }}{% endblock %}
+{% block og_image %}{{ cover_abs }}{% endblock %}
+{% block og_image_alt %}{{ post.title }}{% endblock %}
+{% block og_url %}{{ site_url }}/blog/{{ post.slug }}{% endblock %}
+{% block twitter_title %}{{ seo_title }}{% endblock %}
+{% block twitter_description %}{{ seo_desc }}{% endblock %}
+{% block twitter_image %}{{ cover_abs }}{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "headline": {{ post.title | tojson }},
+      "description": {{ seo_desc | tojson }},
+      "image": {{ cover_abs | tojson }},
+      "datePublished": {{ (post.published_at or post.created_at) | tojson }},
+      "dateModified": {{ (post.updated_at or post.published_at or post.created_at) | tojson }},
+      "author": {
+        "@type": "Person",
+        "name": "Rajan Poudel",
+        "url": "{{ site_url }}/"
+      },
+      "publisher": {
+        "@type": "Person",
+        "name": "Rajan Poudel",
+        "url": "{{ site_url }}/"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "{{ site_url }}/blog/{{ post.slug }}"
+      },
+      "wordCount": {{ post.word_count or 0 }}
+      {% if post.tags %},"keywords": {{ (post.tags | join(', ')) | tojson }}{% endif %}
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "{{ site_url }}/" },
+        { "@type": "ListItem", "position": 2, "name": "Blog", "item": "{{ site_url }}/blog" },
+        { "@type": "ListItem", "position": 3, "name": {{ post.title | tojson }}, "item": "{{ site_url }}/blog/{{ post.slug }}" }
+      ]
+    }
+  ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="read-progress" id="readProgress" aria-hidden="true"></div>
+
+{% if is_preview %}
+<div style="background:rgba(108,92,231,0.22);border-bottom:1px solid rgba(108,92,231,0.45);padding:10px 20px;text-align:center;font-size:13px;">
+    <strong>Preview Mode</strong> — This draft is only visible to you while signed in.
+    <a href="{{ url_for('admin_dashboard') }}" style="color:var(--mint);margin-left:10px;text-decoration:underline;">Back to Admin</a>
+</div>
+{% endif %}
+
+<article class="section" style="padding-top:32px;">
+    <div class="container">
+        <div class="article-shell">
+            <header class="article-header">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <a href="{{ url_for('index') }}">Home</a>
+                    <span aria-hidden="true">/</span>
+                    <a href="{{ url_for('blog_list') }}">Blog</a>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">{{ post.category or 'Article' }}</span>
+                </nav>
+
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                    <span class="badge badge-purple">{{ post.category or 'Article' }}</span>
+                    <span class="blog-date">{{ (post.published_at or post.created_at) | human_date }}</span>
+                    <span class="blog-date">&middot; {{ post.read_time or 2 }} min read</span>
+                </div>
+
+                <h1 class="article-title">{{ post.title }}</h1>
+
+                {% if post.excerpt %}
+                <p style="font-size:18px;color:var(--text-secondary);line-height:1.6;">{{ post.excerpt }}</p>
+                {% endif %}
+
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <div class="avatar-circle" aria-hidden="true">R</div>
+                        <div>
+                            <strong style="display:block;font-size:14px;">Rajan Poudel</strong>
+                            <span style="display:block;font-size:12px;color:var(--text-secondary);">{{ profile.role_short }}</span>
+                        </div>
+                    </div>
+
+                    <div class="social-row">
+                        <a class="social-btn" target="_blank" rel="noopener noreferrer" aria-label="Share on LinkedIn"
+                           href="https://www.linkedin.com/sharing/share-offsite/?url={{ (site_url ~ '/blog/' ~ post.slug) | urlencode }}">
+                            <i class="ri-linkedin-fill"></i>
+                        </a>
+                        <a class="social-btn" target="_blank" rel="noopener noreferrer" aria-label="Share on X"
+                           href="https://twitter.com/intent/tweet?text={{ post.title | urlencode }}&amp;url={{ (site_url ~ '/blog/' ~ post.slug) | urlencode }}">
+                            <i class="ri-twitter-x-line"></i>
+                        </a>
+                        <button type="button" class="social-btn" id="copyPostLink" aria-label="Copy article link">
+                            <i class="ri-link"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            {% if post.cover_image %}
+            <div class="article-cover">
+                <img src="{{ post.cover_image }}" alt="{{ post.title }}" width="1280" height="720" loading="eager">
+            </div>
+            {% endif %}
+
+            <div class="article-prose">
+                {{ post.content_html | safe }}
+            </div>
+
+            {% if post.tags %}
+            <div class="article-tags">
+                {% for tag in post.tags %}
+                <span class="tag-chip">#{{ tag }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div style="margin-top:44px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+                <a href="{{ url_for('blog_list') }}" class="btn btn-ghost btn-sm">
+                    <i class="ri-arrow-left-line" aria-hidden="true"></i> All Articles
+                </a>
+                <a href="{{ url_for('contact') }}" class="btn btn-primary btn-sm">Discuss This Post</a>
+            </div>
+        </div>
+
+        {% if related_posts %}
+        <div style="margin-top:88px;">
+            <span class="eyebrow">Keep Reading</span>
+            <h2 class="section-title" style="margin-bottom:32px;font-size:32px;">More from the Blog</h2>
+            <div class="blog-grid">
+                {% for rp in related_posts %}
+                <article class="blog-card">
+                    <a href="{{ url_for('blog_post', slug=rp.slug) }}" class="blog-card-media">
+                        <img src="{{ rp.cover_image or url_for('static', filename='img/blog-default.jpg') }}"
+                             alt="{{ rp.title }}" width="640" height="360" loading="lazy">
+                    </a>
+                    <div class="blog-card-body">
+                        <div class="blog-card-meta">
+                            <span class="badge badge-purple">{{ rp.category or 'Article' }}</span>
+                            <span class="blog-date">{{ rp.read_time or 2 }} min read</span>
+                        </div>
+                        <h3><a href="{{ url_for('blog_post', slug=rp.slug) }}">{{ rp.title }}</a></h3>
+                        <p>{{ rp.excerpt }}</p>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</article>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    const btn = document.getElementById('copyPostLink');
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            btn.innerHTML = '<i class="ri-check-line" style="color:var(--mint);"></i>';
+            setTimeout(() => (btn.innerHTML = '<i class="ri-link"></i>'), 1600);
+        } catch {}
+    });
+})();
+</script>
+{% endblock %}

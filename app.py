@@ -968,6 +968,7 @@ def admin_dashboard_widgets():
         "calendar": cal_data,
         "ipos": ipo_list,
         "ipo_source_url": gd_ipos.IPOS_URL,
+        "hamropatro_widget_url": calendar_np.HAMRO_PATRO_WIDGET_URL,
     })
 
 
@@ -1518,6 +1519,52 @@ def gd_trash_lesson(status_id):
     return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
 
 
+@app.route("/api/admin/greatdoctor/lessons/<status_id>/resend", methods=["POST"])
+@login_required
+def gd_resend_lesson(status_id):
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    try:
+        ok, err = gd_service.resend_lesson_email(db, status_id)
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
+    if not ok:
+        return jsonify({"ok": False, "error": err}), 400
+    return jsonify({"ok": True, "message": "Email resent successfully."})
+
+
+@app.route("/api/admin/greatdoctor/recycle-bin", methods=["GET"])
+@login_required
+def gd_list_recycle_bin():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    return jsonify({"ok": True, "items": gd_service.list_recycle_bin(db), "stats": gd_service.get_stats(db)})
+
+
+@app.route("/api/admin/greatdoctor/recycle-bin/<status_id>/restore", methods=["POST"])
+@login_required
+def gd_restore_lesson(status_id):
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    if not gd_service.restore_lesson(db, status_id):
+        return jsonify({"ok": False, "error": "Item not found."}), 404
+    return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
+
+
+@app.route("/api/admin/greatdoctor/recycle-bin/<status_id>", methods=["DELETE"])
+@login_required
+def gd_permanent_delete(status_id):
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    if not gd_service.permanent_delete_lesson(db, status_id):
+        return jsonify({"ok": False, "error": "Item not found."}), 404
+    return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
+
+
 @app.route("/api/admin/greatdoctor/send-now", methods=["POST"])
 @login_required
 def gd_send_now():
@@ -1529,6 +1576,15 @@ def gd_send_now():
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 500
     return jsonify({"ok": True, **result, "stats": gd_service.get_stats(db)})
+
+
+@app.route("/api/admin/greatdoctor/settings", methods=["GET"])
+@login_required
+def gd_get_settings():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    return jsonify({"ok": True, "settings": gd_service.get_settings(db)})
 
 
 @app.route("/api/admin/greatdoctor/settings", methods=["PUT"])
@@ -1552,6 +1608,63 @@ def gd_update_settings():
     except (TypeError, ValueError):
         return jsonify({"ok": False, "error": "Invalid hour or minute value."}), 400
     return jsonify({"ok": True, "settings": settings})
+
+
+@app.route("/api/admin/greatdoctor/topics", methods=["GET"])
+@login_required
+def gd_list_topics():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    return jsonify({"ok": True, "topics": gd_service.list_topics(db)})
+
+
+@app.route("/api/admin/greatdoctor/topics", methods=["POST"])
+@login_required
+def gd_add_topic():
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    category = (data.get("category") or "").strip()
+    query = (data.get("query") or "").strip() or name
+    if not name or not category:
+        return jsonify({"ok": False, "error": "Name and category are required."}), 400
+    topic, err = gd_service.add_topic(db, name[:160], category[:80], query[:200])
+    if err:
+        return jsonify({"ok": False, "error": err}), 409
+    return jsonify({"ok": True, "topic": topic, "stats": gd_service.get_stats(db)}), 201
+
+
+@app.route("/api/admin/greatdoctor/topics/<topic_id>", methods=["PUT"])
+@login_required
+def gd_update_topic(topic_id):
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    category = (data.get("category") or "").strip()
+    query = (data.get("query") or "").strip() or name
+    if not name or not category:
+        return jsonify({"ok": False, "error": "Name and category are required."}), 400
+    ok, err = gd_service.update_topic(db, topic_id, name[:160], category[:80], query[:200])
+    if not ok:
+        return jsonify({"ok": False, "error": err}), 404
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/greatdoctor/topics/<topic_id>", methods=["DELETE"])
+@login_required
+def gd_delete_topic(topic_id):
+    db, db_err = get_gd_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    ok, err = gd_service.delete_topic(db, topic_id)
+    if not ok:
+        return jsonify({"ok": False, "error": err}), 404
+    return jsonify({"ok": True, "stats": gd_service.get_stats(db)})
 
 
 @app.route("/api/cron/greatdoctor", methods=["GET", "POST"])
@@ -1618,24 +1731,64 @@ def admin_delete_habit_log(log_id):
     return jsonify({"ok": True, "habit": habit})
 
 
-@app.route("/api/habits/sync", methods=["POST"])
-def api_habits_sync():
+@app.route("/api/admin/habits/settings", methods=["PUT"])
+@login_required
+def admin_update_habit_settings():
     db, db_err = get_db()
     if db is None:
         return jsonify({"ok": False, "error": db_err}), 503
-    token = request.headers.get("X-Habit-Token", "").strip()
+    data = request.get_json(silent=True) or {}
+    name = data.get("name") if "name" in data else None
+    baseline = data.get("startedAt") if "startedAt" in data else None
+    habit, err = gd_habits.update_settings(db, name=name, baseline_raw=baseline)
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    return jsonify({"ok": True, "habit": habit})
+
+
+@app.route("/api/admin/habits/rotate-token", methods=["POST"])
+@login_required
+def admin_rotate_habit_token():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    _tok, from_env = gd_habits.get_effective_sync_token(db)
+    if from_env:
+        return jsonify({"ok": False, "error": "HABIT_SYNC_KEY is managed via environment variables."}), 400
+    return jsonify({"ok": True, "syncToken": gd_habits.rotate_sync_token(db)})
+
+
+@app.route("/api/habits/sync", methods=["GET", "POST", "OPTIONS"])
+def api_habits_sync():
+    if request.method == "OPTIONS":
+        resp = Response("", status=204)
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Habit-Token, X-Finance-Token"
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        return resp
+
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    token = (request.headers.get("X-Habit-Token") or request.args.get("token") or "").strip()
     if not token:
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
             token = auth_header[7:].strip()
     if not gd_habits.verify_sync_token(db, token):
         return jsonify({"ok": False, "error": "Invalid or missing sync token."}), 401
-    merged = gd_habits.sync_from_device(db, request.get_json(silent=True) or {})
+
+    if request.method == "GET":
+        merged = gd_habits.get_habit(db, include_token=False)
+    else:
+        merged = gd_habits.sync_from_device(db, request.get_json(silent=True) or {})
     try:
         food_alert = gd_finance.compute_food_alert(db)
     except Exception:
         food_alert = None
-    return jsonify({"ok": True, "habit": merged, "foodAlert": food_alert})
+    resp = jsonify({"ok": True, "habit": merged, "foodAlert": food_alert})
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    return resp
 
 
 @app.route("/api/admin/finance", methods=["GET"])
@@ -1696,6 +1849,17 @@ def admin_delete_finance_entry(entry_id):
     if err:
         return jsonify({"ok": False, "error": err}), 404
     return jsonify({"ok": True, "finance": summary})
+
+
+@app.route("/api/admin/finance/settings", methods=["PUT"])
+@login_required
+def admin_update_finance_settings():
+    db, db_err = get_db()
+    if db is None:
+        return jsonify({"ok": False, "error": db_err}), 503
+    data = request.get_json(silent=True) or {}
+    gd_finance.save_keywords(db, data.get("unhealthyKeywords", ""))
+    return jsonify({"ok": True, "finance": gd_finance.build_summary(db)})
 
 
 @app.route("/api/finance/sync", methods=["POST"])

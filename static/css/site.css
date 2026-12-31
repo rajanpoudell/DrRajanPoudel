@@ -1905,15 +1905,15 @@ textarea.form-control {
 .footer-bottom a { color: var(--text-secondary); }
 .footer-bottom a:hover { color: var(--mint); }
 
-/* Giant Footer Wordmark — Antigravity-style floating "el" */
+/* Giant Footer Wordmark — Antigravity-style floating "el" above footer meta */
 .site-footer {
-    padding-bottom: 0;
+    padding: 0;
     overflow: hidden;
 }
 
 .footer-wordmark-wrap {
-    margin-top: clamp(28px, 4vw, 52px);
-    padding: clamp(22px, 4vw, 48px) var(--px) 0;
+    margin-top: 0;
+    padding: clamp(44px, 6vw, 84px) var(--px) clamp(20px, 3vw, 36px);
     display: flex;
     justify-content: center;
     align-items: flex-end;
@@ -1921,6 +1921,12 @@ textarea.form-control {
     user-select: none;
     pointer-events: auto;
     position: relative;
+}
+
+.footer-meta-wrap {
+    padding-top: 40px;
+    padding-bottom: 40px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .footer-wordmark-wrap::before {

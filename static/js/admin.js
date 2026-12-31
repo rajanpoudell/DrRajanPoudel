@@ -65,6 +65,7 @@
         greatdoctor: 'GreatDoctor',
         habits: 'Habits',
         finance: 'Finance',
+        notifications: 'Notifications',
     };
 
     function switchTab(tab) {
@@ -85,6 +86,7 @@
         if (tab === 'greatdoctor') loadGreatDoctor();
         if (tab === 'habits') loadHabits();
         if (tab === 'finance') loadFinance();
+        if (tab === 'notifications') loadNotifications();
     }
 
     document.querySelectorAll('.sb-btn[data-tab]').forEach(btn => {
@@ -117,6 +119,8 @@
             $('badgePendingT').classList.toggle('hidden', !(s.pending_testimonials > 0));
             $('badgeUnreadC').textContent = s.unread_contacts ?? 0;
             $('badgeUnreadC').classList.toggle('hidden', !(s.unread_contacts > 0));
+            $('badgeAllNotif').textContent = s.unread_notifications ?? 0;
+            $('badgeAllNotif').classList.toggle('hidden', !(s.unread_notifications > 0));
 
             const recentPostsEl = $('ovRecentPosts');
             const posts = data.recent_posts || [];
@@ -157,15 +161,45 @@
             toast(err.message, true);
         }
 
-        // Load Nepali Date + IPOs quietly
+        // Load Nepali Date + Hamro Patro + IPOs
+        loadDashboardWidgets(false);
+
+        // Load compact Collective Spending preview on Overview
         try {
-            const w = await api('/api/admin/dashboard-widgets');
+            const fd = await api('/api/admin/finance');
+            const f = fd.finance || {};
+            const st = f.stats || {};
+            $('ovFinTotal').textContent = `Rs. ${Number(st.totalSpent || 0).toLocaleString()}`;
+            $('ovFinMonth').textContent = st.currentMonthLabel
+                ? `${st.currentMonthLabel}: Rs. ${Number(st.currentMonthTotal || 0).toLocaleString()}`
+                : 'No entries logged yet';
+            const badge = $('ovFoodBadge');
+            if (f.foodAlert) {
+                badge.textContent = `${f.foodAlert.monthUnhealthyDays || 0}d unhealthy`;
+                badge.className = 'pill pill-pending';
+            } else {
+                badge.textContent = 'Clean eating';
+                badge.className = 'pill pill-approved';
+            }
+            renderSpendingBars($('ovMiniChart'), (f.monthly || []).slice(-6), 'shortLabel');
+        } catch {}
+    }
+
+    async function loadDashboardWidgets(refresh = false) {
+        try {
+            const w = await api('/api/admin/dashboard-widgets' + (refresh ? '?refresh=1' : ''));
             const cal = w.calendar || {};
-            $('wDateNp').textContent = cal.nepali_date_en || cal.nepali_date_np || 'Unavailable';
-            $('wDateEn').textContent = `${cal.english_date || ''}${cal.npt_time ? ' · ' + cal.npt_time + ' NPT' : ''}`;
+            $('wDateNp').textContent = cal.nepali_date_np || cal.nepali_date_en || 'Hamro Patro Calendar';
+            const enParts = [cal.nepali_date_en, cal.english_date, cal.npt_time ? cal.npt_time + ' NPT' : ''].filter(Boolean);
+            $('wDateEn').textContent = enParts.join(' · ') || 'Nepal Time';
+            $('wTithi').textContent = [cal.tithi, cal.event_en || cal.event_np].filter(Boolean).join(' · ');
+            if (refresh && $('hamroPatroFrame')) {
+                $('hamroPatroFrame').src = 'https://www.hamropatro.com/widgets/calender-medium.php?t=' + Date.now();
+            }
             const ipos = w.ipos || [];
+            $('ovIpoCount').textContent = ipos.length;
             $('wIpos').innerHTML = ipos.length
-                ? ipos.slice(0, 4).map(i => `
+                ? ipos.slice(0, 5).map(i => `
                     <div class="list-row" style="padding:10px 14px;">
                         <div>
                             <div style="font-size:13.5px;font-weight:600;">${esc(i.company || i.company_name || i.name)}</div>
@@ -176,6 +210,24 @@
                 : '<div style="font-size:13px;color:var(--text-muted);">No open or upcoming IPOs listed.</div>';
         } catch {}
     }
+
+    $('btnRefreshWidgets')?.addEventListener('click', () => loadDashboardWidgets(true));
+
+    // Universal copy-input helper
+    document.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-copy-input]');
+        if (!btn) return;
+        const inp = $(btn.dataset.copyInput);
+        if (!inp) return;
+        try {
+            await navigator.clipboard.writeText(inp.value);
+            toast('Copied to clipboard!');
+        } catch {
+            inp.select();
+            document.execCommand('copy');
+            toast('Copied!');
+        }
+    });
 
     // =========================================================================
     // Blog Studio
@@ -620,26 +672,43 @@
     });
 
     // =========================================================================
-    // Personal Tools (GreatDoctor, Habits, Finance — simplified & clean)
+    // Personal Tools: GreatDoctor (Inbox, Settings, Topic Bank, Recycle Bin)
     // =========================================================================
+    function switchGdSub(sub) {
+        document.querySelectorAll('[data-gd-sub]').forEach(b => b.classList.toggle('is-active', b.dataset.gdSub === sub));
+        document.querySelectorAll('.gd-sub-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'gdSub-' + sub));
+        if (sub === 'inbox') loadGreatDoctor();
+        if (sub === 'settings') loadGdSettings();
+        if (sub === 'topics') loadGdTopics();
+        if (sub === 'bin') loadGdBin();
+    }
+    document.querySelectorAll('[data-gd-sub]').forEach(b => b.addEventListener('click', () => switchGdSub(b.dataset.gdSub)));
+
     async function loadGreatDoctor() {
         try {
             const data = await api('/api/admin/greatdoctor/lessons');
             const lessons = data.lessons || [];
             const s = data.stats || {};
-            $('gdStats').textContent = `${s.total ?? s.total_sent ?? 0} sent · ${s.unread || 0} unread`;
+            $('gdStats').textContent = `${s.total ?? 0} total · ${s.unread ?? 0} unread · ${s.topic_count ?? 0} topics`;
             $('gdList').innerHTML = lessons.length
-                ? lessons.slice(0, 20).map(l => `
-                    <div class="list-row">
+                ? lessons.map(l => {
+                    const vUrl = l.video_info && l.video_info.url ? l.video_info.url : '';
+                    return `
+                    <div class="list-row" style="align-items:flex-start;">
                         <div class="list-row-main">
                             <div class="list-row-title">${esc(l.name)} ${l.read ? '<span class="pill pill-read">Read</span>' : '<span class="pill pill-unread">Unread</span>'}</div>
                             <div class="list-row-meta">${esc(l.category || 'Medicine')} &middot; ${fmtDate(l.sent_at)}</div>
                         </div>
                         <div class="list-row-actions">
-                            ${!l.read ? `<button type="button" class="btn btn-mint btn-sm" data-gd-read="${esc(l.id)}">Mark Read</button>` : ''}
+                            ${vUrl ? `<a class="btn btn-ghost btn-sm" href="${esc(vUrl)}" target="_blank" rel="noopener"><i class="ri-youtube-line"></i> Video</a>` : ''}
+                            ${!l.read ? `<button type="button" class="btn btn-mint btn-sm" data-gd-read="${esc(l.id)}">Read</button>` : ''}
+                            <button type="button" class="btn btn-ghost btn-sm" data-gd-resend="${esc(l.id)}" title="Resend email"><i class="ri-mail-send-line"></i></button>
+                            <button type="button" class="btn btn-danger btn-sm btn-icon" data-gd-trash="${esc(l.id)}" title="Move to recycle bin"><i class="ri-delete-bin-line"></i></button>
                         </div>
-                    </div>`).join('')
-                : '<div class="empty-msg">No daily lessons yet.</div>';
+                    </div>`;
+                }).join('')
+                : '<div class="empty-msg">No daily lessons yet. Click <strong>Send Lesson Now</strong> to generate your first one.</div>';
+
             $('gdList').querySelectorAll('[data-gd-read]').forEach(b => b.addEventListener('click', async () => {
                 try {
                     await api(`/api/admin/greatdoctor/lessons/${b.dataset.gdRead}/read`, { method: 'POST' });
@@ -647,80 +716,408 @@
                     loadGreatDoctor();
                 } catch (e) { toast(e.message, true); }
             }));
+            $('gdList').querySelectorAll('[data-gd-resend]').forEach(b => b.addEventListener('click', async () => {
+                try {
+                    await api(`/api/admin/greatdoctor/lessons/${b.dataset.gdResend}/resend`, { method: 'POST' });
+                    toast('Lesson email resent!');
+                } catch (e) { toast(e.message, true); }
+            }));
+            $('gdList').querySelectorAll('[data-gd-trash]').forEach(b => b.addEventListener('click', async () => {
+                try {
+                    await api(`/api/admin/greatdoctor/lessons/${b.dataset.gdTrash}/trash`, { method: 'POST' });
+                    toast('Moved to recycle bin.');
+                    loadGreatDoctor();
+                } catch (e) { toast(e.message, true); }
+            }));
         } catch (err) { toast(err.message, true); }
     }
 
-    $('btnGdSendNow')?.addEventListener('click', async () => {
+    $('btnGdMarkAll')?.addEventListener('click', async () => {
         try {
-            await api('/api/admin/greatdoctor/send-now', { method: 'POST' });
-            toast('Daily lesson dispatched!');
+            await api('/api/admin/greatdoctor/lessons/mark-all-read', { method: 'POST' });
+            toast('All lessons marked read.');
             loadGreatDoctor();
         } catch (e) { toast(e.message, true); }
     });
 
-    async function loadHabits() {
+    $('btnGdSendNow')?.addEventListener('click', async () => {
+        $('btnGdSendNow').disabled = true;
         try {
-            const data = await api('/api/admin/habits');
-            const h = data.habit || {};
-            $('habitName').textContent = h.name || 'Habit Tracker';
-            const logs = h.logs || [];
-            $('habitLogs').innerHTML = logs.length
-                ? logs.slice(0, 15).map(l => `
+            const r = await api('/api/admin/greatdoctor/send-now', { method: 'POST' });
+            toast(r.email_sent ? `Sent: ${r.topic}` : `Logged: ${r.topic}${r.email_error ? ' (' + r.email_error + ')' : ''}`);
+            loadGreatDoctor();
+        } catch (e) { toast(e.message, true); }
+        finally { $('btnGdSendNow').disabled = false; }
+    });
+
+    async function loadGdSettings() {
+        try {
+            const data = await api('/api/admin/greatdoctor/settings');
+            const s = data.settings || {};
+            $('gdSendDaily').checked = s.send_daily !== false;
+            $('gdToEmail').value = s.to_email || '';
+            $('gdHour').value = s.send_hour ?? 7;
+            $('gdMinute').value = s.send_minute ?? 0;
+        } catch (e) { toast(e.message, true); }
+    }
+
+    $('gdSettingsForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            await api('/api/admin/greatdoctor/settings', {
+                method: 'PUT',
+                body: JSON.stringify({
+                    send_daily: $('gdSendDaily').checked,
+                    to_email: $('gdToEmail').value.trim(),
+                    send_hour: Number($('gdHour').value),
+                    send_minute: Number($('gdMinute').value),
+                }),
+            });
+            toast('GreatDoctor settings saved!');
+        } catch (err) { toast(err.message, true); }
+    });
+
+    let gdTopicsCache = [];
+    async function loadGdTopics() {
+        try {
+            const data = await api('/api/admin/greatdoctor/topics');
+            gdTopicsCache = data.topics || [];
+            $('gdTopicsCount').textContent = gdTopicsCache.length;
+            $('gdTopicsList').innerHTML = gdTopicsCache.length
+                ? gdTopicsCache.map(t => `
                     <div class="list-row">
-                        <div>
-                            <div class="list-row-title">${fmtDate(l.timestamp)}</div>
-                            <div class="list-row-meta">${esc(l.note || 'Logged reset')}</div>
+                        <div class="list-row-main">
+                            <div class="list-row-title">${esc(t.name)}</div>
+                            <div class="list-row-meta">${esc(t.category)} &middot; Query: ${esc(t.query)}</div>
                         </div>
-                        <button type="button" class="btn btn-danger btn-sm btn-icon" data-h-del="${esc(l.id)}"><i class="ri-delete-bin-line"></i></button>
+                        <div class="list-row-actions">
+                            <button type="button" class="btn btn-ghost btn-sm" data-gt-edit="${esc(t.id)}">Edit</button>
+                            <button type="button" class="btn btn-danger btn-sm btn-icon" data-gt-del="${esc(t.id)}"><i class="ri-delete-bin-line"></i></button>
+                        </div>
                     </div>`).join('')
-                : '<div class="empty-msg">No habit logs yet.</div>';
-            $('habitLogs').querySelectorAll('[data-h-del]').forEach(b => b.addEventListener('click', async () => {
+                : '<div class="empty-msg">No topics yet.</div>';
+
+            $('gdTopicsList').querySelectorAll('[data-gt-edit]').forEach(b => b.addEventListener('click', () => {
+                const t = gdTopicsCache.find(x => x.id === b.dataset.gtEdit);
+                if (!t) return;
+                $('gdTopicEditId').value = t.id;
+                $('gdTopicName').value = t.name;
+                $('gdTopicCat').value = t.category;
+                $('gdTopicQuery').value = t.query;
+                $('gdTopicFormTitle').textContent = 'Edit Topic';
+                $('gdTopicCancelBtn').classList.remove('hidden');
+            }));
+            $('gdTopicsList').querySelectorAll('[data-gt-del]').forEach(b => b.addEventListener('click', async () => {
+                if (!confirm('Delete this topic?')) return;
                 try {
-                    await api(`/api/admin/habits/logs/${b.dataset.hDel}`, { method: 'DELETE' });
-                    toast('Entry removed.');
-                    loadHabits();
+                    await api(`/api/admin/greatdoctor/topics/${b.dataset.gtDel}`, { method: 'DELETE' });
+                    toast('Topic deleted.');
+                    loadGdTopics();
                 } catch (e) { toast(e.message, true); }
             }));
         } catch (e) { toast(e.message, true); }
     }
 
-    $('btnLogHabit')?.addEventListener('click', async () => {
-        const note = $('habitNote').value.trim();
+    $('gdTopicCancelBtn')?.addEventListener('click', () => {
+        $('gdTopicForm').reset();
+        $('gdTopicEditId').value = '';
+        $('gdTopicFormTitle').textContent = 'Add Topic';
+        $('gdTopicCancelBtn').classList.add('hidden');
+    });
+
+    $('gdTopicForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = $('gdTopicEditId').value.trim();
+        const payload = {
+            name: $('gdTopicName').value.trim(),
+            category: $('gdTopicCat').value.trim(),
+            query: $('gdTopicQuery').value.trim(),
+        };
         try {
-            await api('/api/admin/habits/logs', { method: 'POST', body: JSON.stringify({ timestamp: new Date().toISOString(), note }) });
+            if (editId) {
+                await api(`/api/admin/greatdoctor/topics/${editId}`, { method: 'PUT', body: JSON.stringify(payload) });
+                toast('Topic updated!');
+            } else {
+                await api('/api/admin/greatdoctor/topics', { method: 'POST', body: JSON.stringify(payload) });
+                toast('Topic added!');
+            }
+            $('gdTopicCancelBtn').click();
+            loadGdTopics();
+        } catch (err) { toast(err.message, true); }
+    });
+
+    async function loadGdBin() {
+        try {
+            const data = await api('/api/admin/greatdoctor/recycle-bin');
+            const items = data.items || [];
+            $('gdBinList').innerHTML = items.length
+                ? items.map(i => `
+                    <div class="list-row">
+                        <div class="list-row-main">
+                            <div class="list-row-title">${esc(i.name)}</div>
+                            <div class="list-row-meta">${esc(i.category)} &middot; Deleted ${fmtDate(i.deleted_at)}</div>
+                        </div>
+                        <div class="list-row-actions">
+                            <button type="button" class="btn btn-mint btn-sm" data-gb-res="${esc(i.id)}">Restore</button>
+                            <button type="button" class="btn btn-danger btn-sm" data-gb-del="${esc(i.id)}">Delete Forever</button>
+                        </div>
+                    </div>`).join('')
+                : '<div class="empty-msg">Recycle bin is empty.</div>';
+
+            $('gdBinList').querySelectorAll('[data-gb-res]').forEach(b => b.addEventListener('click', async () => {
+                try {
+                    await api(`/api/admin/greatdoctor/recycle-bin/${b.dataset.gbRes}/restore`, { method: 'POST' });
+                    toast('Lesson restored.');
+                    loadGdBin();
+                } catch (e) { toast(e.message, true); }
+            }));
+            $('gdBinList').querySelectorAll('[data-gb-del]').forEach(b => b.addEventListener('click', async () => {
+                if (!confirm('Permanently delete this lesson?')) return;
+                try {
+                    await api(`/api/admin/greatdoctor/recycle-bin/${b.dataset.gbDel}`, { method: 'DELETE' });
+                    toast('Deleted permanently.');
+                    loadGdBin();
+                } catch (e) { toast(e.message, true); }
+            }));
+        } catch (e) { toast(e.message, true); }
+    }
+
+    // =========================================================================
+    // Habits (iPhone XR Scriptable Sync, Streak, Milestones, Settings)
+    // =========================================================================
+    function fmtDuration(ms) {
+        const s = Math.max(0, Math.floor((ms || 0) / 1000));
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        if (d > 0) return `${d}d ${h}h`;
+        if (h > 0) return `${h}h ${m}m`;
+        return `${m}m`;
+    }
+
+    function toLocalDatetimeInput(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (isNaN(d)) return '';
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function renderHabit(h, syncUrl) {
+        const st = h.stats || {};
+        $('habitName').textContent = h.name || 'Clean Streak';
+        $('habitStreak').textContent = fmtDuration(st.currentStreakMs);
+        $('habitLongest').textContent = fmtDuration(st.longestStreakMs);
+        $('habitAvg').textContent = fmtDuration(st.avgStreakMs);
+        $('habitCounts').textContent = `${st.totalCount || 0} / ${st.todayCount || 0}`;
+        $('habitSetName').value = h.name || '';
+        $('habitSetStart').value = toLocalDatetimeInput(h.startedAt);
+        if (syncUrl) $('habitSyncUrl').value = syncUrl;
+        if (h.syncToken) $('habitSyncToken').value = h.syncToken;
+        $('habitLastSynced').textContent = h.lastSyncedAt ? `Synced ${fmtDate(h.lastSyncedAt)}` : 'Never synced';
+
+        const milestones = st.milestones || [];
+        $('habitMilestones').innerHTML = milestones.length
+            ? milestones.slice(0, 6).map(m => `
+                <div class="milestone-row">
+                    <div class="milestone-head">
+                        <span>${esc(m.label)} ${m.achieved ? '✓' : ''}</span>
+                        <span style="color:var(--mint);">${m.percent}%</span>
+                    </div>
+                    <div class="milestone-track"><div class="milestone-fill" style="width:${m.percent}%;"></div></div>
+                </div>`).join('')
+            : '<div class="empty-msg">No milestones yet.</div>';
+
+        const logs = [...(h.history || h.logs || [])].reverse();
+        $('habitLogs').innerHTML = logs.length
+            ? logs.slice(0, 25).map(l => `
+                <div class="list-row">
+                    <div>
+                        <div class="list-row-title">${fmtDate(l.timestamp)} <span class="pill pill-purple">${fmtDuration(l.durationMs)}</span></div>
+                        <div class="list-row-meta">${esc(l.note || 'Logged reset')}</div>
+                    </div>
+                    <button type="button" class="btn btn-danger btn-sm btn-icon" data-h-del="${esc(l.id)}"><i class="ri-delete-bin-line"></i></button>
+                </div>`).join('')
+            : '<div class="empty-msg">No habit logs yet.</div>';
+
+        $('habitLogs').querySelectorAll('[data-h-del]').forEach(b => b.addEventListener('click', async () => {
+            try {
+                const res = await api(`/api/admin/habits/logs/${b.dataset.hDel}`, { method: 'DELETE' });
+                toast('Entry removed.');
+                renderHabit(res.habit);
+            } catch (e) { toast(e.message, true); }
+        }));
+    }
+
+    async function loadHabits() {
+        try {
+            const data = await api('/api/admin/habits');
+            renderHabit(data.habit || {}, data.syncUrl);
+        } catch (e) { toast(e.message, true); }
+    }
+
+    $('btnResetNow')?.addEventListener('click', async () => {
+        if (!confirm('Reset streak right now?')) return;
+        try {
+            const r = await api('/api/admin/habits/logs', {
+                method: 'POST',
+                body: JSON.stringify({ timestamp: new Date().toISOString(), note: $('habitNote').value.trim() }),
+            });
             $('habitNote').value = '';
-            toast('Logged.');
-            loadHabits();
+            toast('Streak reset logged.');
+            renderHabit(r.habit);
         } catch (e) { toast(e.message, true); }
     });
+
+    $('btnLogHabit')?.addEventListener('click', async () => {
+        const rawDt = $('habitLogDate').value;
+        const ts = rawDt ? new Date(rawDt).toISOString() : new Date().toISOString();
+        try {
+            const r = await api('/api/admin/habits/logs', {
+                method: 'POST',
+                body: JSON.stringify({ timestamp: ts, note: $('habitNote').value.trim() }),
+            });
+            $('habitNote').value = '';
+            $('habitLogDate').value = '';
+            toast('Entry logged.');
+            renderHabit(r.habit);
+        } catch (e) { toast(e.message, true); }
+    });
+
+    $('habitSettingsForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const rawStart = $('habitSetStart').value;
+        try {
+            const r = await api('/api/admin/habits/settings', {
+                method: 'PUT',
+                body: JSON.stringify({
+                    name: $('habitSetName').value.trim(),
+                    startedAt: rawStart ? new Date(rawStart).toISOString() : undefined,
+                }),
+            });
+            toast('Habit settings saved!');
+            renderHabit(r.habit);
+        } catch (err) { toast(err.message, true); }
+    });
+
+    $('btnRotateHabitToken')?.addEventListener('click', async () => {
+        if (!confirm('Generate a new sync token? You will need to update X-Habit-Token on your iPhone XR.')) return;
+        try {
+            const r = await api('/api/admin/habits/rotate-token', { method: 'POST' });
+            $('habitSyncToken').value = r.syncToken;
+            toast('Sync token rotated!');
+        } catch (err) { toast(err.message, true); }
+    });
+
+    // =========================================================================
+    // Finance (Collective Spending Chart + Eating Habit Alerts + Shortcut Sync)
+    // =========================================================================
+    let finChartMode = 'monthly';
+    let finCache = null;
+
+    function renderSpendingBars(container, rows, labelKey = 'label') {
+        if (!container) return;
+        if (!rows || !rows.length) {
+            container.innerHTML = '<div class="empty-msg" style="width:100%;">No spending data yet. Import Apple Notes or add an expense.</div>';
+            return;
+        }
+        const maxVal = Math.max(...rows.map(r => Number(r.total || 0)), 1);
+        container.innerHTML = rows.map(r => {
+            const pct = Math.max(4, Math.round((Number(r.total || 0) / maxVal) * 100));
+            const rawLbl = String(r[labelKey] || r.label || r.date || '');
+            const shortLbl = rawLbl.length > 9 ? rawLbl.slice(-5) : rawLbl;
+            return `
+                <div class="chart-col" title="${esc(rawLbl)}: Rs. ${Number(r.total || 0).toLocaleString()}">
+                    <span class="chart-val">${Math.round(Number(r.total || 0))}</span>
+                    <div class="chart-bar" style="height:${pct}%;"></div>
+                    <span class="chart-lbl">${esc(shortLbl)}</span>
+                </div>`;
+        }).join('');
+    }
+
+    function renderFinance(f, syncUrl, syncToken) {
+        finCache = f;
+        const st = f.stats || {};
+        $('finTotal').textContent = `Rs. ${Number(st.totalSpent || 0).toLocaleString()}`;
+        $('finCurMonthLbl').textContent = st.currentMonthLabel || 'Latest Month';
+        $('finCurMonth').textContent = `Rs. ${Number(st.currentMonthTotal || 0).toLocaleString()}`;
+        $('finAvgMonth').textContent = `Rs. ${Number(st.avgMonthlySpend || 0).toLocaleString()}`;
+        $('finUnhealthy').textContent = `${st.unhealthyMonthCount || 0} (${st.unhealthyMonthDays || 0}d)`;
+        $('finCount').textContent = `${st.totalEntries || 0} entries`;
+        $('finLastSynced').textContent = f.lastSyncedAt ? `Synced ${fmtDate(f.lastSyncedAt)}` : 'Never synced';
+
+        if (syncUrl) {
+            $('finSyncUrl').value = syncUrl;
+            $('finAlertUrl').value = syncUrl.replace('/api/finance/sync', '/api/finance/food-alert');
+        }
+        if (syncToken) $('finSyncToken').value = syncToken;
+
+        const rows = finChartMode === 'daily' ? (f.daily || []).slice(-18) : (f.monthly || []).slice(-12);
+        renderSpendingBars($('finChartBars'), rows, finChartMode === 'daily' ? 'date' : 'label');
+
+        const alertBox = $('finFoodAlertBox');
+        if (f.foodAlert) {
+            alertBox.classList.remove('is-clean');
+            $('finAlertTitle').textContent = f.foodAlert.title || 'Eating Habit Alert';
+            $('finAlertBody').textContent = f.foodAlert.body || '';
+        } else {
+            alertBox.classList.add('is-clean');
+            $('finAlertTitle').textContent = 'Great eating streak!';
+            $('finAlertBody').textContent = 'No unhealthy food items flagged in your latest entries.';
+        }
+
+        const top = f.topUnhealthy || [];
+        $('finTopUnhealthy').innerHTML = top.map(t => `<span class="pill pill-pending">${esc(t.item)} × ${t.count}</span>`).join('');
+        $('finKeywords').value = Array.isArray(f.unhealthyKeywords) ? f.unhealthyKeywords.join(', ') : (f.unhealthyKeywords || '');
+
+        const entries = f.entries || [];
+        $('finList').innerHTML = entries.length
+            ? entries.slice(0, 40).map(e => `
+                <div class="list-row">
+                    <div>
+                        <div class="list-row-title">
+                            ${esc(e.description || 'Expense')} &middot; Rs. ${Number(e.amount || 0).toLocaleString()}
+                            ${e.isUnhealthy ? '<span class="pill pill-pending">Unhealthy</span>' : ''}
+                        </div>
+                        <div class="list-row-meta">${esc(e.bsDate || '')}</div>
+                    </div>
+                    <button type="button" class="btn btn-danger btn-sm btn-icon" data-f-del="${esc(e.id)}"><i class="ri-delete-bin-line"></i></button>
+                </div>`).join('')
+            : '<div class="empty-msg">No expenses recorded yet.</div>';
+
+        $('finList').querySelectorAll('[data-f-del]').forEach(b => b.addEventListener('click', async () => {
+            try {
+                const r = await api(`/api/admin/finance/entries/${b.dataset.fDel}`, { method: 'DELETE' });
+                toast('Expense deleted.');
+                renderFinance(r.finance);
+            } catch (e) { toast(e.message, true); }
+        }));
+    }
+
+    document.querySelectorAll('[data-fin-chart]').forEach(b => b.addEventListener('click', () => {
+        finChartMode = b.dataset.finChart;
+        document.querySelectorAll('[data-fin-chart]').forEach(x => x.classList.toggle('is-active', x === b));
+        if (finCache) renderFinance(finCache);
+    }));
 
     async function loadFinance() {
         try {
             const data = await api('/api/admin/finance');
-            const f = data.finance || {};
-            const st = f.stats || {};
-            $('finTotal').textContent = `Rs. ${Number(st.totalSpent || st.totalAmount || 0).toLocaleString()}`;
-            $('finCount').textContent = `${st.totalEntries || 0} entries`;
-            const entries = f.entries || [];
-            $('finList').innerHTML = entries.length
-                ? entries.slice(0, 25).map(e => `
-                    <div class="list-row">
-                        <div>
-                            <div class="list-row-title">${esc(e.description || 'Expense')} &middot; Rs. ${Number(e.amount || 0).toLocaleString()}</div>
-                            <div class="list-row-meta">${esc(e.bsDate || e.date || '')}</div>
-                        </div>
-                        <button type="button" class="btn btn-danger btn-sm btn-icon" data-f-del="${esc(e.id)}"><i class="ri-delete-bin-line"></i></button>
-                    </div>`).join('')
-                : '<div class="empty-msg">No expenses recorded.</div>';
-            $('finList').querySelectorAll('[data-f-del]').forEach(b => b.addEventListener('click', async () => {
-                try {
-                    await api(`/api/admin/finance/entries/${b.dataset.fDel}`, { method: 'DELETE' });
-                    toast('Expense deleted.');
-                    loadFinance();
-                } catch (e) { toast(e.message, true); }
-            }));
+            renderFinance(data.finance || {}, data.syncUrl, data.syncToken);
         } catch (e) { toast(e.message, true); }
     }
+
+    $('finKeywordsForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            const r = await api('/api/admin/finance/settings', {
+                method: 'PUT',
+                body: JSON.stringify({ unhealthyKeywords: $('finKeywords').value }),
+            });
+            toast('Eating-habit keywords saved & rechecked!');
+            renderFinance(r.finance);
+        } catch (err) { toast(err.message, true); }
+    });
 
     $('finImportForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -730,7 +1127,7 @@
             const r = await api('/api/admin/finance/sync-notes', { method: 'POST', body: JSON.stringify({ text }) });
             $('finNotesText').value = '';
             toast(`Imported ${r.insertedCount || 0} new entries.`);
-            loadFinance();
+            renderFinance(r.finance);
         } catch (err) { toast(err.message, true); }
     });
 
@@ -738,14 +1135,47 @@
         e.preventDefault();
         const f = e.target;
         try {
-            await api('/api/admin/finance/entries', {
+            const r = await api('/api/admin/finance/entries', {
                 method: 'POST',
                 body: JSON.stringify({ bsDate: f.bsDate.value.trim(), description: f.description.value.trim(), amount: Number(f.amount.value) }),
             });
             f.reset();
             toast('Expense added.');
-            loadFinance();
+            renderFinance(r.finance);
         } catch (err) { toast(err.message, true); }
+    });
+
+    // =========================================================================
+    // Unified Notifications
+    // =========================================================================
+    async function loadNotifications() {
+        try {
+            const data = await api('/api/admin/notifications');
+            const items = data.notifications || [];
+            $('badgeAllNotif').textContent = data.unread_count || 0;
+            $('badgeAllNotif').classList.toggle('hidden', !(data.unread_count > 0));
+            $('notifList').innerHTML = items.length
+                ? items.map(n => `
+                    <div class="list-row">
+                        <div class="list-row-main">
+                            <div class="list-row-title">
+                                ${esc(n.title)}
+                                <span class="pill ${n.is_read ? 'pill-read' : 'pill-pending'}">${esc(n.type)}</span>
+                            </div>
+                            <div class="list-row-meta">${esc(n.subtitle || '')} &middot; ${fmtDate(n.created_at)}</div>
+                            ${n.preview ? `<p style="font-size:13.5px;color:var(--text-2);margin-top:5px;">${esc(n.preview)}</p>` : ''}
+                        </div>
+                    </div>`).join('')
+                : '<div class="empty-msg">All caught up!</div>';
+        } catch (e) { toast(e.message, true); }
+    }
+
+    $('btnNotifReadAll')?.addEventListener('click', async () => {
+        try {
+            await api('/api/admin/notifications/read-all', { method: 'POST' });
+            toast('All notifications marked read.');
+            loadNotifications();
+        } catch (e) { toast(e.message, true); }
     });
 
     // Boot

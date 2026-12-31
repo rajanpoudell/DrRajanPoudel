@@ -685,6 +685,152 @@ button, input, select, textarea { font: inherit; color: inherit; }
     font-size: 14px;
 }
 
+/* Sub-tabs & Personal Tools Components */
+.subtabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+.subtab {
+    padding: 8px 15px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card-soft);
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.subtab.is-active {
+    background: rgba(108, 92, 231, 0.22);
+    border-color: rgba(108, 92, 231, 0.5);
+    color: #fff;
+}
+
+.calendar-frame-wrap {
+    margin-top: 14px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    width: 100%;
+    max-width: 310px;
+    height: 290px;
+}
+.calendar-frame-wrap iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+}
+
+.chart-wrap {
+    width: 100%;
+    overflow-x: auto;
+    padding-top: 8px;
+}
+.chart-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    min-height: 210px;
+    height: 210px;
+    padding: 20px 8px 28px;
+    border-bottom: 1px solid var(--border-strong);
+    position: relative;
+}
+.chart-col {
+    flex: 1;
+    min-width: 44px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    position: relative;
+}
+.chart-val {
+    font-size: 11px;
+    color: var(--text-2);
+    margin-bottom: 5px;
+    white-space: nowrap;
+}
+.chart-bar {
+    width: 100%;
+    max-width: 42px;
+    border-radius: 8px 8px 3px 3px;
+    background: linear-gradient(180deg, var(--mint) 0%, var(--purple) 100%);
+    min-height: 6px;
+    transition: height 0.35s ease, filter 0.2s ease;
+}
+.chart-col:hover .chart-bar { filter: brightness(1.18); }
+.chart-lbl {
+    position: absolute;
+    bottom: -24px;
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    max-width: 60px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.food-alert-card {
+    background: linear-gradient(135deg, rgba(253, 121, 168, 0.1) 0%, rgba(253, 203, 110, 0.08) 100%);
+    border: 1px solid rgba(253, 203, 110, 0.32);
+    border-radius: 16px;
+    padding: 18px 20px;
+}
+.food-alert-card.is-clean {
+    background: rgba(142, 247, 212, 0.08);
+    border-color: rgba(142, 247, 212, 0.28);
+}
+
+.milestone-row {
+    margin-bottom: 14px;
+}
+.milestone-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+.milestone-track {
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+.milestone-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--purple), var(--mint));
+}
+
+.copy-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 6px;
+}
+.copy-row .input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    color: var(--mint);
+}
+
+.streak-hero {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 700;
+    color: var(--mint);
+    line-height: 1.1;
+}
+
 /* Responsive */
 @media (max-width: 1120px) {
     .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

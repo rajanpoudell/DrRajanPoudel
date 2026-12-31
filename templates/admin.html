@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}?v=20261231">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}?v=20261231d">
 </head>
 <body data-testimonial-url="{{ submit_testimonial_url }}">
     <aside class="sidebar" id="sidebar">
@@ -47,6 +47,10 @@
             </button>
             <button type="button" class="sb-btn" data-tab="finance">
                 <i class="ri-wallet-3-line"></i> Finance
+            </button>
+            <button type="button" class="sb-btn" data-tab="notifications">
+                <i class="ri-notification-3-line"></i> Notifications
+                <span class="sb-badge hidden" id="badgeAllNotif">0</span>
             </button>
         </nav>
 
@@ -128,16 +132,46 @@
                     </div>
                 </div>
 
-                <div class="grid-2">
+                <div class="grid-2" style="margin-bottom:20px;">
                     <div class="card">
-                        <div class="card-head"><h3>Today in Nepal</h3></div>
+                        <div class="card-head">
+                            <h3>Nepali Calendar &amp; Date</h3>
+                            <button type="button" class="btn btn-ghost btn-sm btn-icon" id="btnRefreshWidgets" title="Refresh calendar &amp; IPOs"><i class="ri-refresh-line"></i></button>
+                        </div>
                         <div style="font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--mint);" id="wDateNp">—</div>
                         <div style="font-size:13.5px;color:var(--text-2);margin-top:4px;" id="wDateEn">Loading...</div>
+                        <div style="font-size:12.5px;color:var(--amber);margin-top:4px;" id="wTithi"></div>
+                        <div class="calendar-frame-wrap">
+                            <iframe id="hamroPatroFrame"
+                                    src="https://www.hamropatro.com/widgets/calender-medium.php"
+                                    title="Hamro Patro Nepali Calendar"
+                                    loading="lazy"
+                                    scrolling="no"></iframe>
+                        </div>
                     </div>
-                    <div class="card">
-                        <div class="card-head"><h3>Upcoming &amp; Open IPOs</h3></div>
-                        <div class="list-stack" id="wIpos">
-                            <div style="font-size:13px;color:var(--text-muted);">Checking...</div>
+                    <div style="display:flex;flex-direction:column;gap:18px;">
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Money Spent (Collective)</h3>
+                                <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="finance">Open Chart</button>
+                            </div>
+                            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+                                <div>
+                                    <div style="font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--mint);" id="ovFinTotal">Rs. 0</div>
+                                    <div style="font-size:12.5px;color:var(--text-2);" id="ovFinMonth">This month: Rs. 0</div>
+                                </div>
+                                <span class="pill pill-purple" id="ovFoodBadge">Food check</span>
+                            </div>
+                            <div id="ovMiniChart" class="chart-bars" style="height:120px;min-height:120px;padding:12px 4px 24px;"></div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Upcoming &amp; Open IPOs <span class="pill pill-purple" id="ovIpoCount">0</span></h3>
+                            </div>
+                            <div class="list-stack" id="wIpos">
+                                <div style="font-size:13px;color:var(--text-muted);">Checking...</div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -346,53 +380,280 @@
                 </div>
             </section>
 
-            <!-- GREATDOCTOR PANEL -->
+            <!-- GREATDOCTOR PANEL (Full: Inbox, Settings, Topic Bank, Recycle Bin) -->
             <section class="tab-panel hidden" id="panel-greatdoctor">
-                <div class="card">
-                    <div class="card-head">
-                        <div>
-                            <h2>GreatDoctor Daily Lessons</h2>
-                            <span style="font-size:13px;color:var(--text-2);" id="gdStats">—</span>
+                <div class="filter-row">
+                    <div class="subtabs" style="margin-bottom:0;">
+                        <button type="button" class="subtab is-active" data-gd-sub="inbox"><i class="ri-inbox-line"></i> Lessons</button>
+                        <button type="button" class="subtab" data-gd-sub="settings"><i class="ri-settings-3-line"></i> Settings</button>
+                        <button type="button" class="subtab" data-gd-sub="topics"><i class="ri-book-2-line"></i> Topic Bank</button>
+                        <button type="button" class="subtab" data-gd-sub="bin"><i class="ri-delete-bin-line"></i> Recycle Bin</button>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <span style="font-size:13px;color:var(--text-2);" id="gdStats">—</span>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnGdMarkAll">Mark All Read</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnGdSendNow"><i class="ri-send-plane-line"></i> Send Lesson Now</button>
+                    </div>
+                </div>
+
+                <div class="card gd-sub-panel" id="gdSub-inbox">
+                    <div class="list-stack" id="gdList"><div class="empty-msg">Loading lessons...</div></div>
+                </div>
+
+                <div class="card gd-sub-panel hidden" id="gdSub-settings">
+                    <div class="card-head"><h2>Daily Email Settings</h2></div>
+                    <form id="gdSettingsForm" style="max-width:520px;">
+                        <div class="toggle-row" style="margin-bottom:12px;">
+                            <span>Send daily medical lesson email automatically</span>
+                            <input type="checkbox" id="gdSendDaily" checked>
                         </div>
-                        <button type="button" class="btn btn-primary btn-sm" id="btnGdSendNow">Send Lesson Now</button>
+                        <div class="field">
+                            <label for="gdToEmail">Recipient Email</label>
+                            <input type="email" class="input" id="gdToEmail" placeholder="you@gmail.com">
+                        </div>
+                        <div class="grid-2">
+                            <div class="field">
+                                <label for="gdHour">Hour (Nepal Time, 0–23)</label>
+                                <input type="number" class="input" id="gdHour" min="0" max="23" value="7">
+                            </div>
+                            <div class="field">
+                                <label for="gdMinute">Minute (0–59)</label>
+                                <input type="number" class="input" id="gdMinute" min="0" max="59" value="0">
+                            </div>
+                        </div>
+                        <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:16px;">
+                            Daily emails trigger via cron at <code>/api/cron/greatdoctor</code> in Asia/Kathmandu (NPT) time.
+                        </p>
+                        <button type="submit" class="btn btn-primary btn-sm">Save Settings</button>
+                    </form>
+                </div>
+
+                <div class="gd-sub-panel hidden" id="gdSub-topics">
+                    <div class="card" style="margin-bottom:18px;">
+                        <div class="card-head"><h2 id="gdTopicFormTitle">Add Topic</h2></div>
+                        <form id="gdTopicForm" class="grid-3" style="align-items:end;">
+                            <input type="hidden" id="gdTopicEditId">
+                            <div class="field" style="margin-bottom:0;">
+                                <label for="gdTopicName">Topic Name</label>
+                                <input type="text" class="input" id="gdTopicName" placeholder="e.g., Acute Pancreatitis" required>
+                            </div>
+                            <div class="field" style="margin-bottom:0;">
+                                <label for="gdTopicCat">Category</label>
+                                <input type="text" class="input" id="gdTopicCat" placeholder="e.g., Medicine" required>
+                            </div>
+                            <div class="field" style="margin-bottom:0;">
+                                <label for="gdTopicQuery">Search Query (optional)</label>
+                                <input type="text" class="input" id="gdTopicQuery" placeholder="YouTube / Wiki query">
+                            </div>
+                            <div style="display:flex;gap:8px;grid-column:1 / -1;">
+                                <button type="submit" class="btn btn-primary btn-sm" id="gdTopicSaveBtn">Save Topic</button>
+                                <button type="button" class="btn btn-ghost btn-sm hidden" id="gdTopicCancelBtn">Cancel</button>
+                            </div>
+                        </form>
                     </div>
-                    <div class="list-stack" id="gdList"><div class="empty-msg">Loading...</div></div>
+                    <div class="card">
+                        <div class="card-head"><h3>Topic Bank <span class="pill pill-purple" id="gdTopicsCount">0</span></h3></div>
+                        <div class="list-stack" id="gdTopicsList"><div class="empty-msg">Loading topics...</div></div>
+                    </div>
+                </div>
+
+                <div class="card gd-sub-panel hidden" id="gdSub-bin">
+                    <div class="card-head"><h2>Recycle Bin</h2></div>
+                    <div class="list-stack" id="gdBinList"><div class="empty-msg">Recycle bin is empty.</div></div>
                 </div>
             </section>
 
-            <!-- HABITS PANEL -->
+            <!-- HABITS PANEL (Full iPhone XR Scriptable Sync + Milestones + Settings) -->
             <section class="tab-panel hidden" id="panel-habits">
-                <div class="card" style="margin-bottom:18px;">
-                    <div class="card-head"><h2 id="habitName">Habit Tracker</h2></div>
-                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                        <input type="text" class="input" id="habitNote" placeholder="Optional note..." style="max-width:340px;">
-                        <button type="button" class="btn btn-primary btn-sm" id="btnLogHabit">Log Entry</button>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label" id="habitName">Clean Streak</div>
+                        <div class="streak-hero" id="habitStreak">0d 0h</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Longest Streak</div>
+                        <div class="stat-num purple" id="habitLongest">—</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Average Streak</div>
+                        <div class="stat-num" id="habitAvg">—</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Total Logs / Today</div>
+                        <div class="stat-num amber" id="habitCounts">0 / 0</div>
                     </div>
                 </div>
-                <div class="card"><div class="list-stack" id="habitLogs"><div class="empty-msg">Loading...</div></div></div>
+
+                <div class="grid-2" style="margin-bottom:18px;">
+                    <div class="card">
+                        <div class="card-head"><h2>Reset &amp; Log Slip</h2></div>
+                        <div class="field">
+                            <label for="habitLogDate">Date &amp; Time (leave empty for right now)</label>
+                            <input type="datetime-local" class="input" id="habitLogDate">
+                        </div>
+                        <div class="field">
+                            <label for="habitNote">Note (optional)</label>
+                            <input type="text" class="input" id="habitNote" placeholder="Trigger or reflection...">
+                        </div>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-danger btn-sm" id="btnResetNow">Reset Streak Now</button>
+                            <button type="button" class="btn btn-primary btn-sm" id="btnLogHabit">Log Entry</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head">
+                            <h2>iPhone XR Scriptable Sync</h2>
+                            <span class="pill pill-purple" id="habitLastSynced">Never synced</span>
+                        </div>
+                        <div class="field">
+                            <label>Sync Endpoint (POST / GET)</label>
+                            <div class="copy-row">
+                                <input class="input" id="habitSyncUrl" readonly>
+                                <button type="button" class="btn btn-ghost btn-sm" data-copy-input="habitSyncUrl">Copy</button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Sync Token (header: <code>X-Habit-Token</code>)</label>
+                            <div class="copy-row">
+                                <input class="input" id="habitSyncToken" readonly>
+                                <button type="button" class="btn btn-ghost btn-sm" data-copy-input="habitSyncToken">Copy</button>
+                                <button type="button" class="btn btn-ghost btn-sm" id="btnRotateHabitToken" title="Rotate token"><i class="ri-refresh-line"></i></button>
+                            </div>
+                        </div>
+                        <p style="font-size:12.5px;color:var(--text-2);line-height:1.5;">
+                            In Scriptable, send <code>POST</code> to the URL above with header <code>X-Habit-Token: &lt;token&gt;</code> and header <code>Content-Type: application/json</code>. Returns both merged <code>habit</code> and eating-habit <code>foodAlert</code>.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:18px;">
+                    <div class="card">
+                        <div class="card-head"><h2>Milestones</h2></div>
+                        <div id="habitMilestones"><div class="empty-msg">Loading...</div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head"><h2>Habit Settings</h2></div>
+                        <form id="habitSettingsForm">
+                            <div class="field">
+                                <label for="habitSetName">Habit Name</label>
+                                <input type="text" class="input" id="habitSetName" required>
+                            </div>
+                            <div class="field">
+                                <label for="habitSetStart">Baseline Start Date/Time</label>
+                                <input type="datetime-local" class="input" id="habitSetStart">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">Save Habit Settings</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head"><h2>Recent History</h2></div>
+                    <div class="list-stack" id="habitLogs"><div class="empty-msg">Loading...</div></div>
+                </div>
             </section>
 
-            <!-- FINANCE PANEL -->
+            <!-- FINANCE PANEL (Expenses Chart + Eating Habit Alert + Shortcut Sync) -->
             <section class="tab-panel hidden" id="panel-finance">
-                <div class="stats-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+                <div class="stats-grid">
                     <div class="stat-card"><div class="stat-label">Total Logged</div><div class="stat-num mint" id="finTotal">Rs. 0</div></div>
-                    <div class="stat-card"><div class="stat-label">Entries</div><div class="stat-num" id="finCount">0</div></div>
+                    <div class="stat-card"><div class="stat-label" id="finCurMonthLbl">Latest Month</div><div class="stat-num purple" id="finCurMonth">Rs. 0</div></div>
+                    <div class="stat-card"><div class="stat-label">Avg Monthly Spend</div><div class="stat-num" id="finAvgMonth">Rs. 0</div></div>
+                    <div class="stat-card"><div class="stat-label">Unhealthy Logs (Month)</div><div class="stat-num amber" id="finUnhealthy">0</div></div>
                 </div>
+
+                <div class="card" style="margin-bottom:18px;">
+                    <div class="card-head">
+                        <h2>Collective Spending Graph</h2>
+                        <div class="filter-tabs">
+                            <button type="button" class="ftab is-active" data-fin-chart="monthly">Monthly</button>
+                            <button type="button" class="ftab" data-fin-chart="daily">Daily</button>
+                        </div>
+                    </div>
+                    <div class="chart-wrap">
+                        <div class="chart-bars" id="finChartBars">
+                            <div class="empty-msg" style="width:100%;">Loading chart...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:18px;">
+                    <div class="card">
+                        <div class="card-head"><h2>Eating Habit Check</h2></div>
+                        <div class="food-alert-card is-clean" id="finFoodAlertBox">
+                            <strong id="finAlertTitle">Checking eating habits...</strong>
+                            <p style="font-size:13.5px;color:#e5e5ef;margin-top:6px;line-height:1.55;" id="finAlertBody">No unhealthy food entries detected yet.</p>
+                        </div>
+                        <div id="finTopUnhealthy" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;"></div>
+                        <form id="finKeywordsForm" style="margin-top:16px;">
+                            <div class="field" style="margin-bottom:10px;">
+                                <label for="finKeywords">Unhealthy Food Keywords (comma-separated, used for iPhone alerts)</label>
+                                <textarea class="textarea" id="finKeywords" style="min-height:68px;" placeholder="momo, chowmein, pizza, burger, coke..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-mint btn-sm">Save Keywords &amp; Recheck</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head">
+                            <h2>iPhone Shortcut Sync</h2>
+                            <span class="pill pill-purple" id="finLastSynced">Never synced</span>
+                        </div>
+                        <div class="field">
+                            <label>Finance Sync URL (POST)</label>
+                            <div class="copy-row">
+                                <input class="input" id="finSyncUrl" readonly>
+                                <button type="button" class="btn btn-ghost btn-sm" data-copy-input="finSyncUrl">Copy</button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Food Alert URL for Scriptable (GET)</label>
+                            <div class="copy-row">
+                                <input class="input" id="finAlertUrl" readonly>
+                                <button type="button" class="btn btn-ghost btn-sm" data-copy-input="finAlertUrl">Copy</button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Sync Token (header: <code>X-Finance-Token</code>)</label>
+                            <div class="copy-row">
+                                <input class="input" id="finSyncToken" readonly>
+                                <button type="button" class="btn btn-ghost btn-sm" data-copy-input="finSyncToken">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="grid-2" style="margin-bottom:18px;">
                     <form class="card" id="finImportForm">
-                        <div class="card-head"><h3>Import from Notes</h3></div>
+                        <div class="card-head"><h3>Import from Apple Notes</h3></div>
                         <div class="field"><textarea class="textarea" id="finNotesText" placeholder="Paste your Finance note text..."></textarea></div>
                         <button type="submit" class="btn btn-primary btn-sm">Import Notes</button>
                     </form>
                     <form class="card" id="finAddForm">
-                        <div class="card-head"><h3>Add Expense</h3></div>
-                        <div class="field"><input class="input" name="bsDate" placeholder="Date (e.g. 2083-09-15)" required></div>
-                        <div class="field"><input class="input" name="description" placeholder="Description" required></div>
+                        <div class="card-head"><h3>Add Expense Manually</h3></div>
+                        <div class="field"><input class="input" name="bsDate" placeholder="BS Date (e.g. 2083-09-15)" required></div>
+                        <div class="field"><input class="input" name="description" placeholder="Description (e.g. momo)" required></div>
                         <div class="field"><input class="input" name="amount" type="number" step="0.01" placeholder="Amount (Rs.)" required></div>
-                        <button type="submit" class="btn btn-primary btn-sm">Add</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Add Expense</button>
                     </form>
                 </div>
-                <div class="card"><div class="list-stack" id="finList"><div class="empty-msg">Loading...</div></div></div>
+
+                <div class="card">
+                    <div class="card-head"><h2>Expense Log <span class="pill pill-purple" id="finCount">0 entries</span></h2></div>
+                    <div class="list-stack" id="finList"><div class="empty-msg">Loading...</div></div>
+                </div>
+            </section>
+
+            <!-- NOTIFICATIONS PANEL -->
+            <section class="tab-panel hidden" id="panel-notifications">
+                <div class="filter-row">
+                    <h2 style="font-family:var(--font-display);font-size:18px;">Unified Notifications</h2>
+                    <button type="button" class="btn btn-mint btn-sm" id="btnNotifReadAll">Mark All Read</button>
+                </div>
+                <div class="card">
+                    <div class="list-stack" id="notifList"><div class="empty-msg">Loading...</div></div>
+                </div>
             </section>
         </main>
     </div>
@@ -433,6 +694,6 @@
     </div>
 
     <div class="toast" id="toast"></div>
-    <script src="{{ url_for('static', filename='js/admin.js') }}?v=20261231" defer></script>
+    <script src="{{ url_for('static', filename='js/admin.js') }}?v=20261231d" defer></script>
 </body>
 </html>

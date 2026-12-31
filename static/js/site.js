@@ -181,4 +181,22 @@
             progressBar.style.width = pct + '%';
         }, { passive: true });
     }
+
+    // Antigravity-style footer wordmark trigger when scrolled into view
+    const footerWordmark = document.getElementById('footerWordmark');
+    if (footerWordmark) {
+        if ('IntersectionObserver' in window) {
+            const obs = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        footerWordmark.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.25 });
+            obs.observe(footerWordmark);
+        } else {
+            footerWordmark.classList.add('is-visible');
+        }
+    }
 })();

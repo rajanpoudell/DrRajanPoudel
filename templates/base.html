@@ -47,7 +47,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=20261231">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=20261231b">
     {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -125,9 +125,15 @@
                 <p>Founder of <a href="{{ profile.globsoft_url }}" target="_blank" rel="noopener noreferrer">GlobSoft Tech</a></p>
             </div>
         </div>
+
+        <div class="footer-wordmark-wrap" id="footerWordmark" aria-hidden="true">
+            <div class="footer-wordmark">
+                <span class="fw-anchor">Rajan Poud</span><span class="fw-float fw-float-e">e</span><span class="fw-float fw-float-l">l</span>
+            </div>
+        </div>
     </footer>
 
-    <script src="{{ url_for('static', filename='js/site.js') }}?v=20261231" defer></script>
+    <script src="{{ url_for('static', filename='js/site.js') }}?v=20261231b" defer></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

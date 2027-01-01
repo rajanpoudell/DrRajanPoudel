@@ -28,6 +28,12 @@
             document.body.style.overflow = open ? 'hidden' : '';
         });
         navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', closeNav));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && navLinks.classList.contains('is-open')) closeNav();
+        });
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 960 && navLinks.classList.contains('is-open')) closeNav();
+        }, { passive: true });
     }
 
     // Scroll-spy for top navigation active indicator on homepage

@@ -1892,6 +1892,7 @@ textarea.form-control {
 .footer-bottom {
     margin-top: 36px;
     padding-top: 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
     display: flex;
     align-items: center;
     justify-content: space-between;

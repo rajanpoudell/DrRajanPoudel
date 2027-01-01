@@ -30,6 +30,174 @@
         navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', closeNav));
     }
 
+    // Scroll-spy for top navigation active indicator on homepage
+    const homeSection = document.querySelector('main #home');
+    if (navLinks && homeSection) {
+        const normalizePath = (p) => (p || '/').replace(/\/+$/, '') || '/';
+        const homePath = normalizePath(window.location.pathname);
+        const navAnchors = Array.from(navLinks.querySelectorAll('a[href]'));
+        const linkBySection = new Map();
+
+        navAnchors.forEach(a => {
+            let url;
+            try {
+                url = new URL(a.getAttribute('href'), window.location.origin);
+            } catch {
+                return;
+            }
+            if (url.origin !== window.location.origin) return;
+
+            const path = normalizePath(url.pathname);
+            let targetId = '';
+            if (url.hash) {
+                targetId = decodeURIComponent(url.hash.slice(1));
+            } else if (path === homePath) {
+                targetId = 'home';
+            } else if (path === '/blog' && document.getElementById('blog')) {
+                targetId = 'blog';
+            } else if (path === '/contact' && document.getElementById('contact')) {
+                targetId = 'contact';
+            }
+
+            if (targetId && document.getElementById(targetId) && !linkBySection.has(targetId)) {
+                linkBySection.set(targetId, a);
+            }
+        });
+
+        const trackedSections = Array.from(document.querySelectorAll('main section[id]'))
+            .filter(sec => linkBySection.has(sec.id));
+
+        if (trackedSections.length) {
+            let activeId = '';
+            let lockedId = '';
+            let lockTimer = null;
+            let ticking = false;
+
+            const setActive = (id) => {
+                if (!id || id === activeId || !linkBySection.has(id)) return;
+                activeId = id;
+                const activeLink = linkBySection.get(id);
+                navAnchors.forEach(a => {
+                    const isActive = a === activeLink;
+                    a.classList.toggle('active', isActive);
+                    if (isActive) {
+                        a.setAttribute('aria-current', 'location');
+                    } else {
+                        a.removeAttribute('aria-current');
+                    }
+                });
+            };
+
+            const clearLock = () => {
+                lockedId = '';
+                if (lockTimer) {
+                    clearTimeout(lockTimer);
+                    lockTimer = null;
+                }
+            };
+
+            const lockTo = (id) => {
+                if (!linkBySection.has(id)) return;
+                clearLock();
+                lockedId = id;
+                setActive(id);
+                lockTimer = setTimeout(() => {
+                    lockedId = '';
+                    lockTimer = null;
+                    updateActiveNav();
+                }, 900);
+            };
+
+            const updateActiveNav = () => {
+                if (lockedId) {
+                    setActive(lockedId);
+                    return;
+                }
+
+                if (window.scrollY < 40) {
+                    setActive(trackedSections[0].id);
+                    return;
+                }
+
+                const doc = document.documentElement;
+                if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
+                    setActive(trackedSections[trackedSections.length - 1].id);
+                    return;
+                }
+
+                const headerHeight = header ? header.offsetHeight : 80;
+                const triggerLine = Math.min(220, Math.max(headerHeight + 48, window.innerHeight * 0.25));
+                let current = trackedSections[0].id;
+
+                for (const sec of trackedSections) {
+                    if (sec.getBoundingClientRect().top <= triggerLine) {
+                        current = sec.id;
+                    } else {
+                        break;
+                    }
+                }
+                setActive(current);
+            };
+
+            const onSpyScroll = () => {
+                if (ticking) return;
+                ticking = true;
+                requestAnimationFrame(() => {
+                    ticking = false;
+                    updateActiveNav();
+                });
+            };
+
+            navAnchors.forEach(a => {
+                a.addEventListener('click', () => {
+                    let url;
+                    try {
+                        url = new URL(a.getAttribute('href'), window.location.origin);
+                    } catch {
+                        return;
+                    }
+                    if (url.origin !== window.location.origin) return;
+                    const path = normalizePath(url.pathname);
+                    if (path === homePath && url.hash) {
+                        lockTo(decodeURIComponent(url.hash.slice(1)));
+                    } else if (path === homePath && !url.hash) {
+                        lockTo('home');
+                    }
+                });
+            });
+
+            ['wheel', 'touchstart'].forEach(evt => {
+                window.addEventListener(evt, clearLock, { passive: true });
+            });
+            window.addEventListener('scrollend', () => {
+                if (lockedId) {
+                    clearLock();
+                    updateActiveNav();
+                }
+            }, { passive: true });
+            window.addEventListener('scroll', onSpyScroll, { passive: true });
+            window.addEventListener('resize', onSpyScroll, { passive: true });
+            window.addEventListener('hashchange', () => {
+                const hashId = window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : '';
+                if (hashId && linkBySection.has(hashId)) {
+                    lockTo(hashId);
+                } else {
+                    clearLock();
+                    updateActiveNav();
+                }
+            });
+            window.addEventListener('load', updateActiveNav);
+
+            // Initial sync on page load (handles direct /#section URLs and restored scroll positions)
+            const initialHash = window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : '';
+            if (initialHash && linkBySection.has(initialHash) && window.scrollY < 40) {
+                setActive(initialHash);
+            } else {
+                updateActiveNav();
+            }
+        }
+    }
+
     // Timeline filter tabs (Experience / Education / Publications / Certifications)
     const tabBtns = document.querySelectorAll('[data-tl-filter]');
     const tlItems = document.querySelectorAll('[data-tl-kind]');

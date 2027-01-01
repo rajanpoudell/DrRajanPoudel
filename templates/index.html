@@ -185,9 +185,6 @@
                 <span class="eyebrow">Featured Work</span>
                 <h2 class="section-title">Selected Projects</h2>
             </div>
-            <p class="section-lead">
-                Web applications, AI systems, robotics builds, and mobile software created for hackathons, competitions, and practical everyday use.
-            </p>
         </div>
 
         <div class="bento-grid">
@@ -314,9 +311,6 @@
                 <span class="eyebrow">Career &amp; Academics</span>
                 <h2 class="section-title">Experience Timeline</h2>
             </div>
-            <p class="section-lead">
-                Chronological overview of leadership roles, startup experience, academic milestones, publications, and certifications.
-            </p>
         </div>
 
         <div class="timeline-controls" role="tablist" aria-label="Filter timeline">
@@ -470,9 +464,6 @@
                 <a href="{{ url_for('testimonial_submit_page') }}" class="btn btn-primary btn-sm">
                     <i class="ri-quill-pen-line" aria-hidden="true"></i> Write a Testimonial
                 </a>
-                <button type="button" class="btn btn-ghost btn-sm" data-open-qr>
-                    <i class="ri-qr-code-line" aria-hidden="true"></i> Share QR Code
-                </button>
             </div>
         </div>
         {% endif %}
@@ -482,9 +473,7 @@
             <a href="{{ url_for('testimonial_submit_page') }}" class="btn btn-ghost btn-sm">
                 <i class="ri-quill-pen-line" aria-hidden="true"></i> Add Testimonial
             </a>
-            <button type="button" class="btn btn-primary btn-sm" data-open-qr>
-                <i class="ri-qr-code-line" aria-hidden="true"></i> Share QR Code
-            </button>
+            
         </div>
         {% endif %}
     </div>

@@ -47,11 +47,16 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=20270101b">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=20270102a">
+    <script>(function(){var d=document.documentElement;if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('js-anim');setTimeout(function(){if(!window.__rpAnimReady)d.classList.remove('js-anim');},2200);}})();</script>
     {% block extra_head %}{% endblock %}
 </head>
 <body>
+    <canvas class="ambient-canvas" id="ambientCanvas" aria-hidden="true"></canvas>
+    <div class="site-grain" aria-hidden="true"></div>
+
     <header class="site-header" id="siteHeader">
+        <div class="scroll-progress" id="scrollProg" aria-hidden="true"></div>
         <div class="nav-inner">
             <a href="{{ url_for('index') }}" class="brand-wordmark" aria-label="Rajan Poudel Home">
                 RAJAN<span>.</span>
@@ -133,7 +138,7 @@
         </div>
     </footer>
 
-    <script src="{{ url_for('static', filename='js/site.js') }}?v=20270101b" defer></script>
+    <script src="{{ url_for('static', filename='js/site.js') }}?v=20270102a" defer></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

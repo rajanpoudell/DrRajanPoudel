@@ -2356,6 +2356,726 @@ textarea.form-control {
     .qr-box img, .qr-box canvas { width: min(210px, 60vw); height: min(210px, 60vw); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+/* ==========================================================================
+   Portfolio-Inspired Motion System (GPU-accelerated, zero extra text)
+   Spring curves, ambient sky canvas, film grain, bouncing nav dot,
+   tactile paper-lift cards, constellation timeline & staggered modals
+   ========================================================================== */
+
+:root {
+    --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.25);
+    --ease-pop: cubic-bezier(0.3, 1.6, 0.5, 1);
+    --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-modal: cubic-bezier(0.2, 0.9, 0.25, 1.12);
+    --ease-draw: cubic-bezier(0.6, 0, 0.2, 1);
 }
+
+/* Layer content cleanly above ambient canvas & grain */
+main,
+.site-footer {
+    position: relative;
+    z-index: 1;
+}
+
+/* Ambient starlight + drifting haze canvas (inspired by portfolio sky & clouds) */
+.ambient-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    display: block;
+}
+
+/* Ultra-subtle film grain overlay (inspired by portfolio #grain) */
+.site-grain {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0.032;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 220px 220px;
+}
+
+/* Top hairline scroll progress bar (inspired by portfolio #prog) */
+.scroll-progress {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--purple) 0%, var(--purple-light) 55%, var(--mint) 100%);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    pointer-events: none;
+    z-index: 105;
+    opacity: 0.9;
+    will-change: transform;
+}
+
+/* Desktop bouncing dot indicator on active nav item (inspired by portfolio #nav a::after) */
+@media (min-width: 961px) {
+    .nav-links a::after {
+        left: 50%;
+        right: auto;
+        bottom: -8px;
+        width: 5px;
+        height: 5px;
+        margin-left: -2.5px;
+        border-radius: 50%;
+        background: var(--mint);
+        box-shadow: 0 0 10px rgba(142, 247, 212, 0.7);
+        transform: scale(0);
+        transform-origin: center;
+        opacity: 0;
+        transition: transform 0.38s var(--ease-pop), opacity 0.25s ease;
+    }
+
+    .nav-links a.active::after {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    .nav-links a:hover::after {
+        transform: scale(0.65);
+        opacity: 0.45;
+    }
+
+    .nav-links a.active:hover::after {
+        transform: scale(1.1);
+        opacity: 1;
+    }
+}
+
+/* Brand wordmark micro-interaction */
+.brand-wordmark {
+    transition: transform 0.35s var(--ease-spring), opacity 0.25s ease;
+}
+
+.brand-wordmark:hover {
+    transform: translateY(-1px);
+}
+
+.brand-wordmark span {
+    display: inline-block;
+    transition: transform 0.4s var(--ease-pop);
+}
+
+.brand-wordmark:hover span {
+    transform: translateY(-2px) scale(1.2);
+}
+
+/* Tactile spring button feedback (inspired by portfolio #detail .acts a & #club .btn) */
+.btn {
+    transition:
+        transform 0.32s var(--ease-spring),
+        box-shadow 0.28s var(--ease-smooth),
+        background 0.24s var(--ease-smooth),
+        border-color 0.24s var(--ease-smooth);
+    will-change: transform;
+}
+
+.btn:hover {
+    transform: translateY(-2.5px);
+}
+
+.btn:active {
+    transform: translateY(0) scale(0.975);
+    transition-duration: 0.12s;
+}
+
+.social-btn {
+    transition:
+        color 0.22s ease,
+        border-color 0.25s ease,
+        background 0.25s ease,
+        transform 0.34s var(--ease-spring),
+        box-shadow 0.28s ease;
+}
+
+.social-btn:hover {
+    transform: translateY(-3px) rotate(-3deg);
+    background: rgba(108, 92, 231, 0.16);
+    box-shadow: 0 8px 20px rgba(108, 92, 231, 0.24);
+}
+
+/* Hero glows drift softly and respond to JS pointer/scroll parallax */
+.hero-glow-purple,
+.hero-glow-mint {
+    will-change: transform;
+    transition: opacity 0.6s ease;
+}
+
+.hero-glow-purple {
+    transform: translate3d(var(--gp-x, 0px), var(--gp-y, 0px), 0);
+}
+
+.hero-glow-mint {
+    transform: translate3d(var(--gm-x, 0px), var(--gm-y, 0px), 0);
+}
+
+/* Replace static hero dots with JS interactive dots when ambient canvas runs */
+html.js-anim .hero-dots {
+    opacity: 0;
+}
+
+/* Hero entrance choreography (inspired by portfolio #stage.intro #hero) */
+@keyframes rp-rise {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 18px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes rp-portrait-in {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 26px, 0) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes rp-capin {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes rp-fade-rise {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes rp-hero-float {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -6px, 0); }
+}
+
+@keyframes rp-star-glow {
+    0%, 100% { box-shadow: 0 0 14px 4px rgba(108, 92, 231, 0.48); }
+    50% { box-shadow: 0 0 20px 6px rgba(142, 247, 212, 0.5); }
+}
+
+html.js-anim .hero-title {
+    opacity: 0;
+    animation: rp-rise 0.85s var(--ease-smooth) 0.06s forwards;
+}
+
+html.js-anim .hero-desc {
+    opacity: 0;
+    animation: rp-rise 0.82s var(--ease-smooth) 0.18s forwards;
+}
+
+html.js-anim .hero-ctas {
+    opacity: 0;
+    animation: rp-rise 0.78s var(--ease-smooth) 0.28s forwards;
+}
+
+html.js-anim .hero-stats > div {
+    opacity: 0;
+    animation: rp-rise 0.72s var(--ease-smooth) forwards;
+}
+
+html.js-anim .hero-stats > div:nth-child(1) { animation-delay: 0.36s; }
+html.js-anim .hero-stats > div:nth-child(2) { animation-delay: 0.43s; }
+html.js-anim .hero-stats > div:nth-child(3) { animation-delay: 0.5s; }
+html.js-anim .hero-stats > div:nth-child(4) { animation-delay: 0.57s; }
+
+html.js-anim .hero-portrait-card {
+    opacity: 0;
+    animation: rp-portrait-in 0.95s var(--ease-smooth) 0.2s forwards;
+}
+
+.hero-portrait-card {
+    will-change: transform;
+    transition: border-color 0.35s ease, box-shadow 0.45s var(--ease-smooth);
+}
+
+.hero-portrait-card img {
+    transform: translate3d(var(--img-x, 0px), var(--img-y, 0px), 0) scale(1.045);
+    transition: transform 0.65s var(--ease-smooth);
+    will-change: transform;
+}
+
+.hero-portrait-card:hover {
+    border-color: rgba(142, 247, 212, 0.38);
+    box-shadow: 0 44px 90px rgba(0, 0, 0, 0.58), 0 0 42px rgba(108, 92, 231, 0.2);
+}
+
+.hero-portrait-inner {
+    width: 100%;
+    height: 100%;
+}
+
+/* Marquee subtle edge masks for silky fade-in/out */
+.marquee {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+
+/* Scroll-linked reveal system (hover/active transforms always override cleanly) */
+:where(html.js-anim) .rp-reveal {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.988);
+    transition:
+        opacity 0.72s var(--ease-smooth) var(--d, 0s),
+        transform 0.78s var(--ease-smooth) var(--d, 0s);
+    will-change: transform, opacity;
+}
+
+:where(html.js-anim) .rp-reveal.is-in {
+    opacity: 1;
+    will-change: auto;
+}
+
+:where(html.js-anim) .rp-reveal.is-in:not(:hover):not(:active) {
+    transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Tactile pointer-reactive spotlight + spring paper-lift cards (inspired by portfolio .paper .lift) */
+.project-card,
+.mini-project-card,
+.service-card,
+.process-card,
+.pillar-card,
+.testimonial-card,
+.blog-card,
+.award-pill,
+.cert-card {
+    --lift-y: 0px;
+    --lift-r: 0deg;
+    --lift-s: 1;
+    position: relative;
+}
+
+.project-card::before,
+.service-card::before,
+.testimonial-card::before,
+.blog-card::before,
+.mini-project-card::before,
+.process-card::before,
+.pillar-card::before,
+.cert-card::before,
+.award-pill::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 3;
+    background: radial-gradient(
+        280px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+        rgba(142, 247, 212, 0.11) 0%,
+        rgba(108, 92, 231, 0.08) 42%,
+        transparent 72%
+    );
+    transition: opacity 0.35s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .project-card:hover::before,
+    .service-card:hover::before,
+    .testimonial-card:hover::before,
+    .blog-card:hover::before,
+    .mini-project-card:hover::before,
+    .process-card:hover::before,
+    .pillar-card:hover::before,
+    .cert-card:hover::before,
+    .award-pill:hover::before {
+        opacity: 1;
+    }
+
+    .project-card,
+    .blog-card,
+    .service-card,
+    .mini-project-card,
+    .process-card,
+    .pillar-card,
+    .award-pill,
+    .cert-card {
+        transition:
+            transform 0.45s var(--ease-spring),
+            border-color 0.3s var(--ease-smooth),
+            box-shadow 0.4s var(--ease-smooth),
+            background 0.3s ease,
+            opacity 0.72s var(--ease-smooth) var(--d, 0s);
+    }
+
+    .project-card:hover {
+        transform: translate3d(0, -6px, 0) rotate(-0.45deg) scale(1.012);
+        border-color: rgba(139, 124, 246, 0.5);
+        box-shadow: 0 28px 64px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(142, 247, 212, 0.14);
+    }
+
+    .project-card:hover img {
+        transform: scale(1.06);
+    }
+
+    .mini-project-card:hover,
+    .pillar-card:hover,
+    .cert-card:hover,
+    .award-pill:hover {
+        transform: translate3d(0, -4px, 0) rotate(-0.4deg) scale(1.01);
+        border-color: rgba(139, 124, 246, 0.42);
+        box-shadow: 0 18px 38px rgba(0, 0, 0, 0.38);
+    }
+
+    .service-card:hover,
+    .process-card:hover {
+        transform: translate3d(0, -6px, 0) rotate(-0.45deg) scale(1.012);
+        border-color: rgba(139, 124, 246, 0.44);
+        box-shadow: 0 22px 48px rgba(0, 0, 0, 0.44);
+    }
+
+    .service-card:hover .service-icon {
+        transform: scale(1.08) rotate(-4deg);
+    }
+
+    .blog-card:hover {
+        transform: translate3d(0, -6px, 0) rotate(-0.4deg) scale(1.01);
+        border-color: rgba(139, 124, 246, 0.46);
+        box-shadow: 0 24px 52px rgba(0, 0, 0, 0.46);
+    }
+
+    .blog-card:hover .blog-read-more i {
+        transform: translateX(4px);
+    }
+
+    /* Subtle tactile pinned-note tilt on Testimonials (echoes portfolio Recognition cards) */
+    .testimonial-card {
+        --rest-rot: 0deg;
+        --sway-rot: 0deg;
+        transform-origin: 50% 8px;
+        transition:
+            transform 0.5s var(--ease-spring),
+            border-color 0.32s var(--ease-smooth),
+            box-shadow 0.4s var(--ease-smooth),
+            opacity 0.72s var(--ease-smooth) var(--d, 0s);
+    }
+
+    .testimonial-card:nth-child(3n+1) { --rest-rot: -0.45deg; }
+    .testimonial-card:nth-child(3n+2) { --rest-rot: 0.35deg; }
+    .testimonial-card:nth-child(3n+3) { --rest-rot: -0.3deg; }
+
+    html.js-anim .testimonial-card.rp-reveal.is-in {
+        transform: translate3d(0, 0, 0) rotate(calc(var(--rest-rot) + var(--sway-rot))) scale(1);
+    }
+
+    .testimonial-card:hover,
+    html.js-anim .testimonial-card.rp-reveal.is-in:hover {
+        transform: translate3d(0, -7px, 0) rotate(0deg) scale(1.014);
+        border-color: rgba(142, 247, 212, 0.36);
+        box-shadow: 0 26px 56px rgba(0, 0, 0, 0.48);
+        z-index: 4;
+    }
+
+    /* Subtle tilted hover on About portrait */
+    .about-photo {
+        transition: transform 0.55s var(--ease-spring), border-color 0.35s ease, box-shadow 0.45s var(--ease-smooth);
+    }
+
+    .about-photo:hover {
+        transform: translate3d(0, -5px, 0) rotate(-0.5deg) scale(1.008);
+        border-color: rgba(139, 124, 246, 0.36);
+        box-shadow: 0 32px 68px rgba(0, 0, 0, 0.48);
+    }
+}
+
+.service-icon {
+    transition: transform 0.38s var(--ease-spring);
+}
+
+.blog-read-more i {
+    transition: transform 0.3s var(--ease-spring);
+}
+
+.skill-pill {
+    transition:
+        border-color 0.25s ease,
+        background 0.25s ease,
+        transform 0.32s var(--ease-spring),
+        box-shadow 0.28s ease;
+}
+
+.skill-pill:hover {
+    transform: translateY(-3px) scale(1.03);
+    background: rgba(255, 255, 255, 0.065);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+}
+
+/* Skill bars animate smoothly via GPU scaleX when scrolled into view */
+.skill-fill {
+    transform-origin: left center;
+    transition: transform 1.05s var(--ease-smooth) var(--d, 0s);
+    will-change: transform;
+}
+
+html.js-anim .skill-bars-grid > div:not(.is-in) .skill-fill {
+    transform: scaleX(0);
+}
+
+html.js-anim .skill-bars-grid > div.is-in .skill-fill {
+    transform: scaleX(1);
+}
+
+/* Process numeral subtle pop */
+.process-num {
+    transition: transform 0.4s var(--ease-spring);
+    display: inline-block;
+}
+
+.process-card:hover .process-num {
+    transform: translateY(-2px) scale(1.04);
+}
+
+/* Filter tabs tactile click */
+.filter-tab {
+    transition:
+        background 0.25s var(--ease-smooth),
+        border-color 0.25s var(--ease-smooth),
+        color 0.2s ease,
+        transform 0.28s var(--ease-spring),
+        box-shadow 0.25s ease;
+}
+
+.filter-tab:hover {
+    transform: translateY(-1.5px);
+}
+
+.filter-tab:active {
+    transform: scale(0.96);
+}
+
+.filter-tab.is-active {
+    box-shadow: 0 0 20px rgba(108, 92, 231, 0.28);
+}
+
+/* Timeline constellation beam & glowing nodes (inspired by portfolio #act) */
+.timeline-wrap::before {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.timeline-beam {
+    position: absolute;
+    left: 16px;
+    top: 8px;
+    bottom: 8px;
+    width: 1.5px;
+    background: linear-gradient(180deg, var(--purple) 0%, var(--purple-light) 55%, var(--mint) 100%);
+    transform-origin: top center;
+    transform: scaleY(var(--tl-prog, 0));
+    box-shadow: 0 0 10px rgba(108, 92, 231, 0.45);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.timeline-item::before {
+    z-index: 2;
+    transition: transform 0.42s var(--ease-pop), box-shadow 0.45s ease, background 0.35s ease;
+}
+
+.timeline-item.is-lit::before {
+    transform: scale(1.28);
+    box-shadow: 0 0 16px 5px rgba(108, 92, 231, 0.55);
+}
+
+.timeline-item[data-kind="education"].is-lit::before {
+    box-shadow: 0 0 16px 5px rgba(142, 247, 212, 0.48);
+}
+
+.timeline-item.tl-enter {
+    animation: rp-capin 0.48s var(--ease-smooth) var(--d, 0s) both;
+}
+
+.cert-card.tl-enter {
+    animation: rp-capin 0.45s var(--ease-smooth) var(--d, 0s) both;
+}
+
+/* Project / QR Modals — smooth open & close + staggered content (inspired by portfolio #detail) */
+.modal-backdrop {
+    display: flex;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.32s var(--ease-smooth), visibility 0s linear 0.32s;
+}
+
+.modal-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 0.35s var(--ease-smooth), visibility 0s linear 0s;
+}
+
+.modal-dialog {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.95);
+    transition: transform 0.42s var(--ease-modal), opacity 0.28s ease;
+}
+
+.modal-backdrop.is-open .modal-dialog {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+}
+
+.modal-backdrop.is-open .modal-body > * {
+    animation: rp-fade-rise 0.48s var(--ease-smooth) both;
+}
+
+.modal-backdrop.is-open .modal-body > *:nth-child(1) { animation-delay: 0.06s; }
+.modal-backdrop.is-open .modal-body > *:nth-child(2) { animation-delay: 0.12s; }
+.modal-backdrop.is-open .modal-body > *:nth-child(3) { animation-delay: 0.18s; }
+.modal-backdrop.is-open .modal-body > *:nth-child(4) { animation-delay: 0.24s; }
+
+.modal-close {
+    transition: transform 0.35s var(--ease-spring), background 0.2s ease, border-color 0.2s ease;
+}
+
+.modal-close:hover {
+    transform: rotate(90deg) scale(1.06);
+    border-color: rgba(142, 247, 212, 0.38);
+}
+
+/* FAQ accordion smooth polish */
+.faq-item {
+    transition: border-color 0.25s ease, background 0.25s ease, transform 0.35s var(--ease-spring);
+}
+
+.faq-item:hover {
+    border-color: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.045);
+}
+
+.faq-item.is-open {
+    background: rgba(108, 92, 231, 0.06);
+}
+
+.faq-q i {
+    transition: transform 0.34s var(--ease-spring), color 0.25s ease;
+}
+
+.faq-a {
+    transition: max-height 0.42s var(--ease-smooth);
+}
+
+.faq-a-inner {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.32s ease, transform 0.35s var(--ease-smooth);
+}
+
+.faq-item.is-open .faq-a-inner {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0.08s;
+}
+
+/* Contact CTA subtle ambient breathing */
+.cta-panel::before {
+    animation: rp-cta-breathe 9s ease-in-out infinite alternate;
+}
+
+@keyframes rp-cta-breathe {
+    from { transform: scale(1) translate3d(-1%, 0, 0); opacity: 0.88; }
+    to { transform: scale(1.06) translate3d(1%, -2%, 0); opacity: 1; }
+}
+
+/* Footer wordmark mouse parallax hook layered cleanly */
+.footer-wordmark {
+    transform: translate3d(var(--fw-x, 0px), var(--fw-y, 0px), 0);
+    will-change: transform;
+}
+
+/* Ensure timeline beam aligns accurately on small screens */
+@media (max-width: 600px) {
+    .timeline-beam { left: 8px; }
+    .ambient-canvas { opacity: 0.85; }
+}
+
+@media (max-width: 960px) {
+    .testimonial-card:nth-child(n) {
+        --rest-rot: 0deg;
+    }
+    .nav-links li {
+        opacity: 0;
+        transform: translateX(18px);
+        transition: opacity 0.28s ease, transform 0.36s var(--ease-smooth);
+    }
+    .nav-links.is-open li {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    .nav-links.is-open li:nth-child(1) { transition-delay: 0.05s; }
+    .nav-links.is-open li:nth-child(2) { transition-delay: 0.09s; }
+    .nav-links.is-open li:nth-child(3) { transition-delay: 0.13s; }
+    .nav-links.is-open li:nth-child(4) { transition-delay: 0.17s; }
+    .nav-links.is-open li:nth-child(5) { transition-delay: 0.21s; }
+    .nav-links.is-open li:nth-child(6) { transition-delay: 0.25s; }
+    .nav-links.is-open li:nth-child(7) { transition-delay: 0.29s; }
+}
+
+/* Responsive touch feedback */
+@media (hover: none) and (pointer: coarse) {
+    .project-card:active,
+    .blog-card:active,
+    .service-card:active,
+    .mini-project-card:active,
+    .testimonial-card:active {
+        transform: scale(0.985);
+        transition-duration: 0.12s;
+    }
+}
+
+/* Full reduced-motion respect */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    .ambient-canvas,
+    .site-grain {
+        display: none !important;
+    }
+    html.js-anim .rp-reveal,
+    html.js-anim .hero-title,
+    html.js-anim .hero-desc,
+    html.js-anim .hero-ctas,
+    html.js-anim .hero-stats > div,
+    html.js-anim .hero-portrait-card {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+    html.js-anim .skill-bars-grid > div .skill-fill {
+        transform: scaleX(1) !important;
+    }
+    .timeline-beam {
+        transform: scaleY(1) !important;
+    }
+    .hero-portrait-card img {
+        transform: none !important;
+    }
+}
+

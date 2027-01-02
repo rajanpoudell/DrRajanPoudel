@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}About Rajan Poudel | MBBS Student, Developer &amp; Researcher{% endblock %}
-{% block meta_description %}Biography, academic timeline, work experience, publications, awards, and certifications of Rajan Poudel — MBBS student at Chitwan Medical College and software developer in Nepal.{% endblock %}
+{% block title %}About Rajan Poudel | MBBS (CMC), Ankuram Academy &amp; Developer{% endblock %}
+{% block meta_description %}Biography, MBBS studies at Chitwan Medical College (CMC), Ankuram Academy background, experience, publications, awards, and certifications of Rajan Poudel (Dr Rajan Poudel).{% endblock %}
+{% block meta_keywords %}About Rajan Poudel, Dr Rajan Poudel, Rajan Poudel MBBS, Rajan Poudel CMC, Rajan Poudel Chitwan Medical College, Rajan Poudel Ankuram, Rajan Poudel Ankuram Academy, Rajan Poudel CV, Rajan Poudel publications{% endblock %}
 {% block canonical %}{{ site_url }}/about{% endblock %}
 {% block hreflang %}{{ site_url }}/about{% endblock %}
 {% block og_type %}profile{% endblock %}
-{% block og_title %}About Rajan Poudel{% endblock %}
-{% block og_description %}Full academic background, software engineering experience, research publications, and certifications of Rajan Poudel.{% endblock %}
+{% block og_title %}About Rajan Poudel | MBBS (CMC) &amp; Software Developer{% endblock %}
+{% block og_description %}Full academic background at Chitwan Medical College (CMC) and Ankuram Academy, software engineering experience, research publications, and certifications of Rajan Poudel.{% endblock %}
 {% block og_url %}{{ site_url }}/about{% endblock %}
+{% block twitter_title %}About Rajan Poudel | MBBS (CMC) &amp; Software Developer{% endblock %}
+{% block twitter_description %}Biography, CMC MBBS studies, Ankuram Academy background, experience, and publications of Rajan Poudel.{% endblock %}
 
 {% block structured_data %}
 <script type="application/ld+json">
@@ -16,8 +19,10 @@
   "@graph": [
     {
       "@type": "AboutPage",
+      "@id": "{{ site_url }}/about#page",
       "url": "{{ site_url }}/about",
       "name": "About Rajan Poudel",
+      "isPartOf": { "@id": "{{ site_url }}/#website" },
       "mainEntity": { "@id": "{{ site_url }}/#person" }
     },
     {

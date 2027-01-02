@@ -1,12 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Blog &amp; Technical Writing | Rajan Poudel{% endblock %}
-{% block meta_description %}Articles, engineering notes, tutorials, and reflections on software development, Python, AI, medicine, and education by Rajan Poudel.{% endblock %}
+{% block title %}Blog &amp; Technical Writing | Rajan Poudel (Dr Rajan Poudel){% endblock %}
+{% block meta_description %}Articles, engineering notes, tutorials, and reflections on software development, Python, AI, MBBS medicine, and education by Rajan Poudel (Dr Rajan Poudel).{% endblock %}
+{% block meta_keywords %}Rajan Poudel blog, Dr Rajan Poudel articles, Rajan Poudel MBBS blog, Python tutorials Nepal, software engineering Nepal{% endblock %}
 {% block canonical %}{{ site_url }}/blog{% endblock %}
 {% block hreflang %}{{ site_url }}/blog{% endblock %}
 {% block og_title %}Blog | Rajan Poudel{% endblock %}
 {% block og_description %}Writing on software engineering, Python, AI, and medical studies by Rajan Poudel.{% endblock %}
 {% block og_url %}{{ site_url }}/blog{% endblock %}
+{% block twitter_title %}Blog | Rajan Poudel{% endblock %}
+{% block twitter_description %}Writing on software engineering, Python, AI, and medical studies by Rajan Poudel.{% endblock %}
 
 {% block structured_data %}
 <script type="application/ld+json">
@@ -15,8 +18,10 @@
   "@graph": [
     {
       "@type": "Blog",
+      "@id": "{{ site_url }}/blog#blog",
       "url": "{{ site_url }}/blog",
       "name": "Rajan Poudel Blog",
+      "isPartOf": { "@id": "{{ site_url }}/#website" },
       "author": { "@id": "{{ site_url }}/#person" }
     },
     {

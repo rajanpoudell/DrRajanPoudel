@@ -1,15 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}Rajan Poudel | Software Developer, MBBS Student &amp; Educator{% endblock %}
-{% block meta_description %}Official portfolio of Rajan Poudel — software developer, first-year MBBS student at Chitwan Medical College, founder of GlobSoft Tech, and educator in Bharatpur, Nepal. Open to software and teaching roles.{% endblock %}
+{% block title %}Rajan Poudel | Dr Rajan Poudel — MBBS Student (CMC) &amp; Software Developer{% endblock %}
+{% block meta_description %}Official portfolio of Rajan Poudel (Dr Rajan Poudel) — first-year MBBS student at Chitwan Medical College (CMC), Ankuram Academy alumnus, software developer, founder of GlobSoft Tech, and educator in Bharatpur, Nepal.{% endblock %}
+{% block meta_keywords %}Rajan Poudel, rajan poudel, Dr Rajan Poudel, dr rajan poudel, MBBS Rajan Poudel, Rajan Poudel MBBS, Rajan Poudel CMC, Rajan Poudel Chitwan Medical College, Rajan Poudel Ankuram, Rajan Poudel Ankuram Academy, Rajan Poudel Bharatpur, Rajan Poudel Nepal, GlobSoft Tech, MediNep, NepGPT, EagleEye{% endblock %}
 {% block canonical %}{{ site_url }}/{% endblock %}
 {% block hreflang %}{{ site_url }}/{% endblock %}
 {% block og_type %}profile{% endblock %}
-{% block og_title %}Rajan Poudel | Software Developer, MBBS Student &amp; Educator{% endblock %}
-{% block og_description %}Software developer, MBBS student at Chitwan Medical College, and founder of GlobSoft Tech. Available for web, app, software engineering, and teaching roles.{% endblock %}
+{% block og_title %}Rajan Poudel | Dr Rajan Poudel — MBBS Student (CMC) &amp; Software Developer{% endblock %}
+{% block og_description %}Official site of Rajan Poudel (Dr Rajan Poudel) — MBBS student at Chitwan Medical College (CMC), Ankuram Academy alumnus, software developer, and founder of GlobSoft Tech in Nepal.{% endblock %}
 {% block og_url %}{{ site_url }}/{% endblock %}
-{% block twitter_title %}Rajan Poudel | Software Developer &amp; MBBS Student{% endblock %}
-{% block twitter_description %}Software developer, MBBS student at Chitwan Medical College, and founder of GlobSoft Tech in Nepal.{% endblock %}
+{% block twitter_title %}Rajan Poudel | Dr Rajan Poudel — MBBS Student (CMC) &amp; Software Developer{% endblock %}
+{% block twitter_description %}MBBS student at Chitwan Medical College (CMC), Ankuram Academy alumnus, software developer, and founder of GlobSoft Tech in Nepal.{% endblock %}
 
 {% block structured_data %}
 <script type="application/ld+json">
@@ -20,17 +21,40 @@
       "@type": "Person",
       "@id": "{{ site_url }}/#person",
       "name": "Rajan Poudel",
+      "alternateName": [
+        "Dr Rajan Poudel",
+        "Dr. Rajan Poudel",
+        "Rajan Poudel MBBS",
+        "MBBS Rajan Poudel",
+        "Rajan Poudel CMC",
+        "Rajan Poudel Ankuram",
+        "Rajan Poudel Ankuram Academy",
+        "Rajan Poudel Nepal",
+        "rajanpoudell",
+        "rajanpoudel-np"
+      ],
       "givenName": "Rajan",
       "familyName": "Poudel",
       "jobTitle": "Software Developer & MBBS Student",
-      "description": "First-year MBBS student at Chitwan Medical College, software developer, founder of GlobSoft Tech, and educator based in Bharatpur, Chitwan, Nepal.",
+      "description": "First-year MBBS student at Chitwan Medical College (CMC), Ankuram Academy alumnus, software developer, founder of GlobSoft Tech, and educator based in Bharatpur, Chitwan, Nepal.",
       "url": "{{ site_url }}/",
       "email": "mailto:{{ profile.email }}",
       "telephone": "+977-9802922270",
-      "image": {
-        "@type": "ImageObject",
-        "url": "{{ site_url }}/static/img/rajan-about-opt.jpg",
-        "caption": "Rajan Poudel — MBBS student and software developer in Nepal"
+      "image": [
+        {
+          "@type": "ImageObject",
+          "url": "{{ site_url }}/static/img/rajan-about-opt.jpg",
+          "caption": "Rajan Poudel — MBBS student at Chitwan Medical College (CMC) and software developer in Nepal"
+        },
+        {
+          "@type": "ImageObject",
+          "url": "{{ site_url }}/static/img/rajan-og.jpg",
+          "caption": "Rajan Poudel (Dr Rajan Poudel) official portfolio preview"
+        }
+      ],
+      "nationality": {
+        "@type": "Country",
+        "name": "Nepal"
       },
       "address": {
         "@type": "PostalAddress",
@@ -38,16 +62,62 @@
         "addressRegion": "Bagmati Province",
         "addressCountry": "NP"
       },
+      "hasOccupation": [
+        {
+          "@type": "Occupation",
+          "name": "Software Developer",
+          "occupationLocation": { "@type": "Country", "name": "Nepal" },
+          "skills": "Python, Flask, JavaScript, Full-Stack Web Development, Flutter, MongoDB, AI"
+        },
+        {
+          "@type": "Occupation",
+          "name": "MBBS Student",
+          "occupationLocation": { "@type": "City", "name": "Bharatpur, Chitwan, Nepal" }
+        }
+      ],
       "affiliation": {
         "@type": "CollegeOrUniversity",
         "name": "Chitwan Medical College",
-        "url": "https://cmc.edu.np/"
+        "alternateName": ["CMC", "CMC Bharatpur", "CMC Chitwan"],
+        "url": "https://cmc.edu.np/",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Bharatpur, Chitwan",
+          "addressRegion": "Bagmati Province",
+          "addressCountry": "NP"
+        }
       },
+      "alumniOf": [
+        {
+          "@type": "EducationalOrganization",
+          "name": "Ankuram Academy",
+          "alternateName": "Ankuram",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Bharatpur, Chitwan",
+            "addressRegion": "Bagmati Province",
+            "addressCountry": "NP"
+          }
+        },
+        {
+          "@type": "CollegeOrUniversity",
+          "name": "Chitwan Medical College",
+          "alternateName": "CMC",
+          "url": "https://cmc.edu.np/"
+        }
+      ],
       "founder": {
         "@type": "Organization",
+        "@id": "{{ site_url }}/#globsoft",
         "name": "GlobSoft Tech",
         "url": "{{ profile.globsoft_url }}"
       },
+      "knowsLanguage": ["Nepali", "English", "Hindi"],
+      "award": [
+        {% for a in awards %}
+        {{ (a.title ~ " — " ~ a.meta) | tojson }}{% if not loop.last %},{% endif %}
+        {% endfor %}
+      ],
       "knowsAbout": [
         "Python",
         "Flask",
@@ -58,34 +128,107 @@
         "Artificial Intelligence",
         "Robotics",
         "Teaching",
-        "Medicine"
+        "Medicine",
+        "MBBS",
+        "Healthcare Technology"
       ],
       "sameAs": [
         "{{ profile.linkedin_url }}",
+        "https://github.com/rajanpoudell",
         "{{ profile.youtube_url }}",
         "{{ profile.instagram_url }}",
         "{{ profile.tiktok_url }}",
         "{{ profile.facebook_url }}",
-        "{{ profile.globsoft_url }}"
+        "{{ profile.globsoft_url }}"{% for pub in publications %},
+        "{{ pub.url }}"{% endfor %}
       ]
+    },
+    {
+      "@type": "Organization",
+      "@id": "{{ site_url }}/#globsoft",
+      "name": "GlobSoft Tech",
+      "url": "{{ profile.globsoft_url }}",
+      "founder": { "@id": "{{ site_url }}/#person" }
     },
     {
       "@type": "WebSite",
       "@id": "{{ site_url }}/#website",
       "name": "Rajan Poudel",
+      "alternateName": ["Dr Rajan Poudel", "Rajan Poudel Portfolio"],
       "url": "{{ site_url }}/",
+      "inLanguage": "en",
       "publisher": { "@id": "{{ site_url }}/#person" }
     },
     {
       "@type": "ProfilePage",
       "@id": "{{ site_url }}/#profilepage",
       "url": "{{ site_url }}/",
-      "name": "Rajan Poudel — Software Developer & MBBS Student",
+      "name": "Rajan Poudel — Dr Rajan Poudel, MBBS Student (CMC) & Software Developer",
       "isPartOf": { "@id": "{{ site_url }}/#website" },
-      "mainEntity": { "@id": "{{ site_url }}/#person" }
+      "mainEntity": { "@id": "{{ site_url }}/#person" },
+      "about": { "@id": "{{ site_url }}/#person" }
+    },
+    {
+      "@type": "ItemList",
+      "@id": "{{ site_url }}/#sitenav",
+      "name": "Site Navigation",
+      "itemListElement": [
+        { "@type": "SiteNavigationElement", "position": 1, "name": "About", "url": "{{ site_url }}/about" },
+        { "@type": "SiteNavigationElement", "position": 2, "name": "Projects", "url": "{{ site_url }}/#projects" },
+        { "@type": "SiteNavigationElement", "position": 3, "name": "Experience", "url": "{{ site_url }}/#experience" },
+        { "@type": "SiteNavigationElement", "position": 4, "name": "Skills", "url": "{{ site_url }}/skills" },
+        { "@type": "SiteNavigationElement", "position": 5, "name": "Blog", "url": "{{ site_url }}/blog" },
+        { "@type": "SiteNavigationElement", "position": 6, "name": "Contact", "url": "{{ site_url }}/contact" }
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "@id": "{{ site_url }}/#projects",
+      "name": "Selected Projects by Rajan Poudel",
+      "itemListElement": [
+        {% for p in featured_projects %}
+        {
+          "@type": "ListItem",
+          "position": {{ loop.index }},
+          "item": {
+            "@type": "CreativeWork",
+            "name": {{ p.title | tojson }},
+            "description": {{ p.details | tojson }},
+            "genre": {{ p.category | tojson }},
+            "image": "{{ site_url }}{{ p.image }}",
+            "author": { "@id": "{{ site_url }}/#person" },
+            "keywords": {{ (p.stack | join(', ')) | tojson }}
+          }
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "@id": "{{ site_url }}/#publications",
+      "name": "Research Publications by Rajan Poudel",
+      "itemListElement": [
+        {% for pub in publications %}
+        {
+          "@type": "ListItem",
+          "position": {{ loop.index }},
+          "item": {
+            "@type": "ScholarlyArticle",
+            "name": {{ pub.title | tojson }},
+            "headline": {{ pub.title | tojson }},
+            "description": {{ pub.summary | tojson }},
+            "url": {{ pub.url | tojson }},
+            "sameAs": {{ pub.url | tojson }},
+            "identifier": {{ pub.doi | tojson }},
+            "author": { "@id": "{{ site_url }}/#person" }
+          }
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+      ]
     },
     {
       "@type": "FAQPage",
+      "@id": "{{ site_url }}/#faq",
       "mainEntity": [
         {% for f in faqs %}
         {

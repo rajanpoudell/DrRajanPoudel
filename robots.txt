@@ -4,6 +4,8 @@ Allow: /about
 Allow: /skills
 Allow: /blog
 Allow: /contact
+Allow: /static/
+Allow: /llms.txt
 Disallow: /admin
 Disallow: /admin/
 Disallow: /api/

@@ -1,12 +1,15 @@
 {% extends "base.html" %}
 
 {% block title %}Contact Rajan Poudel | Software Roles, Projects &amp; Teaching{% endblock %}
-{% block meta_description %}Contact Rajan Poudel for web development, app development, software engineering roles, freelance builds, or science and programming instruction.{% endblock %}
+{% block meta_description %}Contact Rajan Poudel (Dr Rajan Poudel) in Bharatpur, Chitwan, Nepal for web development, app development, software engineering roles, freelance builds, or science and programming instruction.{% endblock %}
+{% block meta_keywords %}Contact Rajan Poudel, Dr Rajan Poudel email, Rajan Poudel phone, Rajan Poudel Bharatpur, Rajan Poudel Chitwan, hire Rajan Poudel{% endblock %}
 {% block canonical %}{{ site_url }}/contact{% endblock %}
 {% block hreflang %}{{ site_url }}/contact{% endblock %}
 {% block og_title %}Contact Rajan Poudel{% endblock %}
 {% block og_description %}Reach out to Rajan Poudel in Bharatpur, Chitwan, Nepal for software development, collaborations, or teaching.{% endblock %}
 {% block og_url %}{{ site_url }}/contact{% endblock %}
+{% block twitter_title %}Contact Rajan Poudel{% endblock %}
+{% block twitter_description %}Reach out to Rajan Poudel in Bharatpur, Chitwan, Nepal for software development, collaborations, or teaching.{% endblock %}
 
 {% block structured_data %}
 <script type="application/ld+json">
@@ -15,8 +18,10 @@
   "@graph": [
     {
       "@type": "ContactPage",
+      "@id": "{{ site_url }}/contact#page",
       "url": "{{ site_url }}/contact",
       "name": "Contact Rajan Poudel",
+      "isPartOf": { "@id": "{{ site_url }}/#website" },
       "mainEntity": { "@id": "{{ site_url }}/#person" }
     },
     {

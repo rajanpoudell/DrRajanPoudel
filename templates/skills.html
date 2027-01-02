@@ -1,21 +1,36 @@
 {% extends "base.html" %}
 
-{% block title %}Skills &amp; Services | Rajan Poudel{% endblock %}
-{% block meta_description %}Technical skills, Python and web development expertise, Flutter, robotics, research, and teaching services offered by Rajan Poudel.{% endblock %}
+{% block title %}Skills &amp; Services | Rajan Poudel — Python, Web, AI &amp; Teaching{% endblock %}
+{% block meta_description %}Technical skills, Python, Flask, web development, Flutter, AI, robotics, and teaching services offered by Rajan Poudel (Dr Rajan Poudel), MBBS student at CMC Nepal.{% endblock %}
+{% block meta_keywords %}Rajan Poudel skills, Rajan Poudel services, Rajan Poudel Python, Rajan Poudel web developer, Dr Rajan Poudel, GlobSoft Tech, Rajan Poudel teaching{% endblock %}
 {% block canonical %}{{ site_url }}/skills{% endblock %}
 {% block hreflang %}{{ site_url }}/skills{% endblock %}
 {% block og_title %}Skills &amp; Services | Rajan Poudel{% endblock %}
 {% block og_description %}Python, Flask, web development, Flutter, AI integration, robotics, and science instruction by Rajan Poudel.{% endblock %}
 {% block og_url %}{{ site_url }}/skills{% endblock %}
+{% block twitter_title %}Skills &amp; Services | Rajan Poudel{% endblock %}
+{% block twitter_description %}Python, Flask, web development, Flutter, AI integration, robotics, and science instruction by Rajan Poudel.{% endblock %}
 
 {% block structured_data %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "Home", "item": "{{ site_url }}/" },
-    { "@type": "ListItem", "position": 2, "name": "Skills", "item": "{{ site_url }}/skills" }
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "{{ site_url }}/skills#page",
+      "url": "{{ site_url }}/skills",
+      "name": "Skills & Services — Rajan Poudel",
+      "isPartOf": { "@id": "{{ site_url }}/#website" },
+      "about": { "@id": "{{ site_url }}/#person" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "{{ site_url }}/" },
+        { "@type": "ListItem", "position": 2, "name": "Skills", "item": "{{ site_url }}/skills" }
+      ]
+    }
   ]
 }
 </script>

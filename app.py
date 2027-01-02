@@ -398,6 +398,23 @@ def login_required(fn):
     return wrapper
 
 
+@app.before_request
+def canonicalize_trailing_slash():
+    if request.method not in ("GET", "HEAD"):
+        return None
+    path = request.path or "/"
+    if (
+        path != "/"
+        and path.endswith("/")
+        and not path.startswith(("/admin", "/api/", "/static/", "/assets/"))
+    ):
+        target = path.rstrip("/")
+        if request.query_string:
+            target = f"{target}?{request.query_string.decode('utf-8', 'ignore')}"
+        return redirect(target, code=301)
+    return None
+
+
 @app.after_request
 def add_security_and_seo_headers(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -417,6 +434,10 @@ def add_security_and_seo_headers(response):
     elif path.startswith("/static/") or path.startswith("/assets/"):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     elif response.status_code == 200 and "text/html" in (response.content_type or ""):
+        response.headers.setdefault(
+            "X-Robots-Tag",
+            "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
+        )
         response.headers.setdefault(
             "Cache-Control",
             "public, max-age=0, s-maxage=180, stale-while-revalidate=3600",
@@ -580,8 +601,8 @@ def legacy_assets(filename):
 def favicon_ico():
     return send_from_directory(
         os.path.join(app.static_folder, "img"),
-        "favicon.png",
-        mimetype="image/png",
+        "favicon.ico",
+        mimetype="image/x-icon",
     )
 
 
@@ -594,6 +615,8 @@ def robots_txt():
         "Allow: /skills\n"
         "Allow: /blog\n"
         "Allow: /contact\n"
+        "Allow: /static/\n"
+        "Allow: /llms.txt\n"
         "Disallow: /admin\n"
         "Disallow: /admin/\n"
         "Disallow: /api/\n"
@@ -605,47 +628,108 @@ def robots_txt():
     return resp
 
 
+@app.route("/llms.txt")
+def llms_txt():
+    p = pdata.PROFILE
+    projects_md = "\n".join(
+        f"- **{pr['title']}** ({pr['category']}): {pr['summary']}"
+        for pr in pdata.FEATURED_PROJECTS
+    )
+    pubs_md = "\n".join(
+        f"- **{pub['title']}** (DOI: {pub['doi']}): {pub['summary']} — {pub['url']}"
+        for pub in pdata.PUBLICATIONS
+    )
+    edu_md = "\n".join(
+        f"- **{e['role']}**, {e['org']} ({e['period']})"
+        for e in pdata.EDUCATION
+    )
+    awards_md = "\n".join(
+        f"- {a['title']} — {a['meta']}"
+        for a in pdata.AWARDS
+    )
+    content = (
+        f"# {p['name']} (Dr Rajan Poudel)\n\n"
+        f"> Official portfolio of {p['name']} — {p['role_short']} at Chitwan Medical College (CMC), "
+        f"Ankuram Academy alumnus, founder of GlobSoft Tech, and educator based in {p['location']}.\n\n"
+        f"Also searched as: Rajan Poudel, Dr Rajan Poudel, Dr. Rajan Poudel, MBBS Rajan Poudel, "
+        f"Rajan Poudel MBBS, Rajan Poudel CMC, Rajan Poudel Chitwan Medical College, "
+        f"Rajan Poudel Ankuram, Rajan Poudel Ankuram Academy, Rajan Poudel Nepal.\n\n"
+        f"## Key Pages\n"
+        f"- [Home]({SITE_URL}/): Overview, projects, experience, testimonials, awards, and FAQ.\n"
+        f"- [About]({SITE_URL}/about): Biography, education at CMC and Ankuram Academy, experience, publications, and certifications.\n"
+        f"- [Skills]({SITE_URL}/skills): Technical stack, Python, Flask, web development, Flutter, AI, robotics, and teaching.\n"
+        f"- [Blog]({SITE_URL}/blog): Technical writing on software development, Python, AI, and medicine.\n"
+        f"- [Contact]({SITE_URL}/contact): Direct contact, roles, freelance projects, and tutoring.\n"
+        f"- [CV (PDF)]({SITE_URL}/static/Rajan-Poudel-cv.pdf): Full curriculum vitae.\n\n"
+        f"## Education\n{edu_md}\n\n"
+        f"## Selected Projects\n{projects_md}\n\n"
+        f"## Publications\n{pubs_md}\n\n"
+        f"## Awards\n{awards_md}\n\n"
+        f"## Official Profiles\n"
+        f"- Website: {SITE_URL}/\n"
+        f"- LinkedIn: {p['linkedin_url']}\n"
+        f"- GitHub: https://github.com/rajanpoudell\n"
+        f"- YouTube: {p['youtube_url']}\n"
+        f"- Instagram: {p['instagram_url']}\n"
+        f"- TikTok: {p['tiktok_url']}\n"
+        f"- Facebook: {p['facebook_url']}\n"
+        f"- GlobSoft Tech: {p['globsoft_url']}\n"
+        f"- Email: {p['email']}\n"
+    )
+    resp = Response(content, mimetype="text/plain; charset=utf-8")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
 @app.route("/sitemap.xml")
 def sitemap_xml():
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    static_lastmod = "2027-01-02"
     urls = [
         f"""  <url>
     <loc>{SITE_URL}/</loc>
-    <lastmod>{today}</lastmod>
+    <lastmod>{static_lastmod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>{SITE_URL}/static/img/rajan-about-opt.jpg</image:loc>
-      <image:title>Rajan Poudel — Software Developer and MBBS Student in Nepal</image:title>
+      <image:title>Rajan Poudel — MBBS Student at Chitwan Medical College (CMC) and Software Developer</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>{SITE_URL}/static/img/rajan-og.jpg</image:loc>
+      <image:title>Rajan Poudel (Dr Rajan Poudel) Portfolio — Nepal</image:title>
     </image:image>
   </url>""",
         f"""  <url>
     <loc>{SITE_URL}/about</loc>
-    <lastmod>{today}</lastmod>
+    <lastmod>{static_lastmod}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>{SITE_URL}/static/img/rajan-about-opt.jpg</image:loc>
+      <image:title>About Rajan Poudel — CMC MBBS Student &amp; Ankuram Academy Alumnus</image:title>
+    </image:image>
   </url>""",
         f"""  <url>
     <loc>{SITE_URL}/skills</loc>
-    <lastmod>{today}</lastmod>
+    <lastmod>{static_lastmod}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>""",
         f"""  <url>
     <loc>{SITE_URL}/blog</loc>
-    <lastmod>{today}</lastmod>
+    <lastmod>{static_lastmod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>""",
         f"""  <url>
     <loc>{SITE_URL}/contact</loc>
-    <lastmod>{today}</lastmod>
+    <lastmod>{static_lastmod}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>""",
         f"""  <url>
     <loc>{SITE_URL}/static/Rajan-Poudel-cv.pdf</loc>
-    <lastmod>{today}</lastmod>
+    <lastmod>{static_lastmod}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>""",
@@ -655,7 +739,7 @@ def sitemap_xml():
         slug = post.get("slug")
         if not slug:
             continue
-        mod = (post.get("updated_at") or post.get("published_at") or today)[:10]
+        mod = (post.get("updated_at") or post.get("published_at") or static_lastmod)[:10]
         cover = (post.get("cover_image") or "").strip()
         img_block = ""
         if cover.startswith(("http://", "https://")):
@@ -696,16 +780,18 @@ def sitemap_xml():
 @app.route("/manifest.webmanifest")
 def webmanifest():
     manifest = {
+        "id": "/",
         "name": "Rajan Poudel | Software Developer & MBBS Student",
         "short_name": "Rajan Poudel",
-        "description": "Portfolio, writing, and projects of Rajan Poudel — software developer, MBBS student at Chitwan Medical College, and educator in Nepal.",
+        "description": "Official portfolio of Rajan Poudel (Dr Rajan Poudel) — software developer, MBBS student at Chitwan Medical College (CMC), Ankuram Academy alumnus, and founder of GlobSoft Tech in Nepal.",
+        "lang": "en",
         "start_url": "/",
         "display": "standalone",
         "background_color": "#0b0b0f",
         "theme_color": "#6c5ce7",
         "icons": [
-            {"src": "/static/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-            {"src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+            {"src": "/static/img/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+            {"src": "/static/img/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
         ],
     }
     resp = jsonify(manifest)
